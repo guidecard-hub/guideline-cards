@@ -21,7 +21,7 @@ Core cards apply in every design. The other cards are selected with the matrix b
 |---|---|---|---|---|
 | GC-01 | Make the goal visible | 1 Purpose definition | yes | Opening of every conversation |
 | GC-02 | Choose the teaching method | 2 Learner situation analysis | yes | Design time, at the end of stage 2, after you have defined the learning objective and the intended student activity and have analysed the learner situation |
-| GC-03 | Diagnose before helping | 2 Learner situation analysis | no | After the opening, before any explanation or task |
+| GC-03 | Check what students already know | 2 Learner situation analysis | no | After the opening, before any explanation or task |
 | GC-04 | Declare the role and its limits | 3 Conversation role selection | yes | Opening of the conversation, together with GC-01 |
 | GC-05 | One step at a time | 4 Dialogue flow design | no | Multi-step tasks such as modelling, calculating or analysing a case |
 | GC-06 | Explain in small steps | 4 Dialogue flow design | no | The diagnosis shows a gap, or the student asks for an explanation |
