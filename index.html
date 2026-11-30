@@ -131,6 +131,9 @@ pre{white-space:pre-wrap;word-break:break-word;font-family:var(--font-mono);font
 nav.steps{flex-wrap:wrap;overflow:visible}
 .tag{white-space:nowrap}
 .help{display:block;font-size:12px;color:var(--muted);margin:-2px 0 2px}
+.help.fmt{color:var(--fg)}
+.exbtns{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:4px}
+.exbtn{padding:3px 10px;font-size:13px}
 .plist{display:grid;gap:8px}
 .phead{display:grid;grid-template-columns:1fr 1fr 78px;gap:8px;font-size:12px;font-weight:500;color:var(--muted)}
 .prow{display:grid;grid-template-columns:1fr 1fr 78px;gap:8px;align-items:start}
@@ -299,6 +302,34 @@ const gc10ca=c=>c.id==='GC-10'&&S.role==='Course assistant';
 const gc01Text=()=>{const g=S.vals['GC-01']||{};return [(g.va||'').trim()?'Your decision: '+g.va.trim():'',(g.ex||'').trim()?'Example in this course: '+g.ex.trim():''].filter(Boolean).join('\n')};
 function gc01Ref(){const t=gc01Text();
  return `<div class="linked"><b>For reference: GC-01 from step 1</b>${t?`<pre>${esc(t)}</pre>`:' <span class="note">Not written yet.</span> '}<button type="button" data-go="0">Edit in step 1</button><span class="note"> GC-01 tells students the goal of the conversation. The opening sentence below tells them the role of the chatbot and its most important limit. At the opening, the chatbot says both together, so you do not need to repeat the goal here.</span></div>`}
+// Example buttons. Keys: f|field, v|card|va/ex/no, o|card (reason for leaving out), p|misc or p|bound (rows).
+// The example text comes only from EXAMPLE. Remove takes out only text that still matches the example exactly.
+const EXNAME={objective:'Learning objective',activity:'Intended student activity',prior:'Expected prior knowledge',opening:'Opening sentence',order:'Order from opening to closing',steps:'Steps and expected answers',r_unclear:'Response to an unclear input',r_misc:'Response to a listed misconception',r_incorrect:'Response to another incorrect answer',r_correct:'Response to a correct answer',misc:'Typical misconceptions',bound:'Requests outside the role',va:'Your decision',ex:'Example in this course',no:'Course notes'};
+function exParts(k){const p=k.split('|');return {t:p[0],a:p[1],b:p[2]}}
+function exOf(k){const{t,a,b}=exParts(k);
+ if(t==='f')return typeof EXAMPLE[a]==='string'?EXAMPLE[a]:'';
+ if(t==='v')return ((EXAMPLE.vals[a]||{})[b])||'';
+ if(t==='o')return EXAMPLE.omit[a]||'';
+ if(t==='p')return EXAMPLE[a]||[];return ''}
+function exCur(k){const{t,a,b}=exParts(k);if(t==='f')return S[a]||'';if(t==='v')return (S.vals[a]||{})[b]||'';if(t==='o')return S.omit[a]||'';return ''}
+function exSet(k,v){const{t,a,b}=exParts(k);if(t==='f')S[a]=v;else if(t==='v')(S.vals[a]=S.vals[a]||{})[b]=v;else if(t==='o')S.omit[a]=v}
+const samePair=(p,q)=>p.a.trim()===q.a.trim()&&p.b.trim()===q.b.trim();
+function exHas(k){const e=exOf(k);if(exParts(k).t==='p')return e.some(q=>S[exParts(k).a].some(p=>samePair(p,q)));return !!e&&exCur(k).includes(e)}
+function exMissing(k){const e=exOf(k);if(exParts(k).t==='p')return e.some(q=>!S[exParts(k).a].some(p=>samePair(p,q)));return !!e&&!exCur(k).includes(e)}
+function exName(k){const{t,a,b}=exParts(k);if(t==='v')return a+', '+EXNAME[b];if(t==='o')return 'reason for leaving out '+a;return EXNAME[a]||a}
+function exBtns(k){const e=exOf(k);if(!(Array.isArray(e)?e.length:e))return '';const id='exb-'+k.replace(/[^A-Za-z0-9]/g,'-');const n=esc(exName(k));
+ const ins=exMissing(k)?`<button type="button" class="exbtn" id="${id}-i" data-exins="${k}" aria-label="Insert the example: ${n}">Insert example</button>`:'';
+ const rm=exHas(k)?`<button type="button" class="exbtn" id="${id}-r" data-exrm="${k}" aria-label="Remove the example: ${n}">Remove example</button>`:'';
+ return `<span class="exbtns" data-exk="${k}">${ins}${rm}<span class="note">${exParts(k).t==='p'?'Example rows from the BPMN example.':'Example text from the BPMN example.'}</span></span>`}
+function exInsert(k){const{t,a}=exParts(k),e=exOf(k);
+ if(t==='p'){let l=S[a].filter(p=>p.a.trim()||p.b.trim());e.forEach(q=>{if(!l.some(p=>samePair(p,q)))l.push({a:q.a,b:q.b})});S[a]=l;return}
+ const c=exCur(k),sep=t==='o'?' ':'\n';exSet(k,c.trim()?c.replace(/\s+$/,'')+sep+e:e)}
+function exRemove(k){const{t,a}=exParts(k),e=exOf(k);
+ if(t==='p'){S[a]=S[a].filter(p=>!e.some(q=>samePair(p,q)));return}
+ const c=exCur(k),i=c.indexOf(e);if(i<0)return;let s=i,en=i+e.length;
+ if(s>0&&/[\n ]/.test(c[s-1]))s--;else if(en<c.length&&/[\n ]/.test(c[en]))en++;
+ exSet(k,c.slice(0,s)+c.slice(en))}
+function refreshEx(k){const el=document.querySelector('[data-exk="'+k+'"]');if(el)el.outerHTML=exBtns(k)}
 let sumOpen=false;
 function sumHtml(){
  const r=row(),g=gc01Text(),cs=CARDS.filter(c=>isUsed(c)&&needsBoxes(c)),nd=cs.filter(c=>detailsDone(c.id)).length;
@@ -325,9 +356,9 @@ function done(i){switch(i){
  case 5:return filled('bound').length>0;
  case 6:return CHECKS.every((_,k)=>SPECCK.includes(k)||S.checks[k])&&(isReflective()?TESTS_REFL:TESTS_TASK).every((_,k)=>S.tests[k]);
  default:return false}}
-function ta(id,label,val,ph,rows,help){return `<div class="row"><label for="${id}">${label}</label>${help?`<span class="help">${help}</span>`:''}<textarea id="${id}" data-f="${id}" placeholder="${esc(ph||'')}" style="min-height:${(rows||3)*24}px">${esc(val)}</textarea></div>`}
+function ta(id,label,val,ph,rows,help,fmt){return `<div class="row"><label for="${id}">${label}</label>${fmt?`<span class="help fmt">${fmt}</span>`:''}${help?`<span class="help">${help}</span>`:''}<textarea id="${id}" data-f="${id}" placeholder="${esc(ph||'')}" style="min-height:${(rows||3)*24}px">${esc(val)}</textarea>${exBtns('f|'+id)}</div>`}
 function pairList(k,la,lb,pa,pb){const list=S[k].length?S[k]:[{a:'',b:''}];
- return `<div class="plist" data-plist="${k}"><div class="phead"><span>${la}</span><span>${lb}</span><span></span></div>${list.map((p,i)=>`<div class="prow"><div class="pc"><span class="pl">${la}</span><textarea id="${k}-${i}-a" aria-label="${esc(la)} ${i+1}" data-pl="${k}|${i}|a" placeholder="${esc(i===0?pa:'')}">${esc(p.a)}</textarea></div><div class="pc"><span class="pl">${lb}</span><textarea id="${k}-${i}-b" aria-label="${esc(lb)} ${i+1}" data-pl="${k}|${i}|b" placeholder="${esc(i===0?pb:'')}">${esc(p.b)}</textarea></div><button type="button" class="ghost" data-prm="${k}|${i}" aria-label="Remove row ${i+1}">Remove</button></div>`).join('')}<div><button type="button" data-padd="${k}">Add a row</button></div></div>`}
+ return `<div class="plist" data-plist="${k}"><div class="phead"><span>${la}</span><span>${lb}</span><span></span></div>${list.map((p,i)=>`<div class="prow"><div class="pc"><span class="pl">${la}</span><textarea id="${k}-${i}-a" aria-label="${esc(la)} ${i+1}" data-pl="${k}|${i}|a" placeholder="${esc(i===0?pa:'')}">${esc(p.a)}</textarea></div><div class="pc"><span class="pl">${lb}</span><textarea id="${k}-${i}-b" aria-label="${esc(lb)} ${i+1}" data-pl="${k}|${i}|b" placeholder="${esc(i===0?pb:'')}">${esc(p.b)}</textarea></div><button type="button" class="ghost" data-prm="${k}|${i}" aria-label="Remove row ${i+1}">Remove</button></div>`).join('')}<div><button type="button" data-padd="${k}">Add a row</button></div>${exBtns('p|'+k)}</div>`}
 function cardHtml(c){
   const rec=recommended().includes(c.id),fit=cardFit(c),used=isUsed(c);
   const v=S.vals[c.id]||{};
@@ -346,10 +377,10 @@ function cardHtml(c){
   ${c.id==='GC-05'&&!rec&&S.steps.trim()?'<p class="note">The selection matrix does not recommend this card for your row. You entered the steps of a task in step 4, so you may use it. Tick it if the conversation goes through the steps one at a time.</p>':''}
   ${used&&!needsBoxes(c)?(row()?`<div class="box"><b>Suggested teaching method:</b> ${esc(row().method)}.<br>This is a suggestion from the selection matrix of the lecturer guide, based on the row you chose above. To change it, choose another row. This also changes the roles and the recommended cards. This card has no box, because you decide by choosing the row.</div>`:'<p class="note">This card has no box. When you choose a row of the selection matrix above, the page shows the teaching method that the lecturer guide suggests for that row. You can change it by choosing another row.</p>'):''}
   ${used&&LINKS[c.id]?(()=>{const L=LINKS[c.id],t=L.get().trim();if(S.step===L.n-1)return `<p class="linked same note">This card uses your answer in this step (${L.what}). You do not need to write it again. ${L.todo||'Write in the decision box below only what is new.'}</p>`;return t?`<div class="linked"><b>Taken from step ${L.n}</b><pre>${esc(t)}</pre><button type="button" data-go="${L.n-1}">Edit in step ${L.n}</button><span class="note"> You do not need to write this again. ${L.todo||'Write in the decision box below only what is new.'}</span></div>`:`<div class="linked gap"><b>Nothing written in step ${L.n} yet.</b> <button type="button" data-go="${L.n-1}">Go to step ${L.n}</button></div>`})():''}
-  ${used&&needsBoxes(c)?`<div class="decision"><div class="row"><label for="va-${c.id}">Your decision</label><textarea id="va-${c.id}" class="${SHORT.includes(c.id)?'short':''}" data-val="${c.id}|va" placeholder="${esc(PH[c.id]||c.decide)}">${esc(v.va||'')}</textarea></div>
+  ${used&&needsBoxes(c)?`<div class="decision"><div class="row"><label for="va-${c.id}">Your decision</label><textarea id="va-${c.id}" class="${SHORT.includes(c.id)?'short':''}" data-val="${c.id}|va" placeholder="${esc(PH[c.id]||c.decide)}">${esc(v.va||'')}</textarea>${exBtns('v|'+c.id+'|va')}</div>
    <details class="opt" ${(v.ex||v.no)?'open':''}><summary>Add an example from your course or a note (optional)</summary><div class="grid2">
-   <div class="row"><label for="ex-${c.id}">Example in this course</label><textarea id="ex-${c.id}" data-val="${c.id}|ex" placeholder="What the chatbot says here, in your course">${esc(v.ex||'')}</textarea></div>
-   <div class="row"><label for="no-${c.id}">Course notes</label><textarea id="no-${c.id}" data-val="${c.id}|no" placeholder="Your remarks, for example why you adapted the card">${esc(v.no||'')}</textarea></div></div></details></div>`:''}
+   <div class="row"><label for="ex-${c.id}">Example in this course</label><textarea id="ex-${c.id}" data-val="${c.id}|ex" placeholder="What the chatbot says here, in your course">${esc(v.ex||'')}</textarea>${exBtns('v|'+c.id+'|ex')}</div>
+   <div class="row"><label for="no-${c.id}">Course notes</label><textarea id="no-${c.id}" data-val="${c.id}|no" placeholder="Your remarks, for example why you adapted the card">${esc(v.no||'')}</textarea>${exBtns('v|'+c.id+'|no')}</div></div></details></div>`:''}
   </div></details></div>`}
 function cardsFor(stage){
   const cs=CARDS.filter(c=>c.stage===stage);
@@ -363,12 +394,12 @@ function renderInner(){
   if(i===-1)h=introHtml();
   if(i===0){h=`<h2>Step 1: Purpose definition</h2><p class="q">What should students be able to do after the conversation, and what will they do in it?</p>${stepHead(i)}
    <div class="hint"><p>Fill in this step from top to bottom, in three parts.</p><ol class="todo"><li><b>Learning objective:</b> what students should be able to do after the conversation. Use a verb such as explain, implement, differentiate or critique.</li><li><b>Intended student activity:</b> what students do in the conversation, for example model a process step by step.</li><li><b>Card GC-01, below the two fields:</b> open it and write in its box how the chatbot tells students the objective and what they will do. Use the words of students and at most two sentences.</li></ol><p>The first two fields describe the objective for your design. GC-01 turns the same objective into the words that the chatbot says to students when the conversation opens. It must match the learning objective above.</p></div>
-   ${ta('objective','Learning objective with its verb',S.objective,'Students can ...',3,EX_HINT.objective)}${ta('activity','Intended student activity',S.activity,'In the conversation, students ...',3,EX_HINT.activity)}${cardsFor(1)}`}
+   ${ta('objective','Learning objective with its verb',S.objective,'Students can ...',3,EX_HINT.objective)}${ta('activity','Intended student activity',S.activity,'In the conversation, students ...',3,EX_HINT.activity,'Free text. There is no limit on length or on the number of activities. The tool designs one conversation for one learning objective, so write the activities that students do in this one conversation.')}${cardsFor(1)}`}
   if(i===1){const r=row();
    h=`<h2>Step 2: Learner situation analysis</h2><p class="q">What do students already know, which misconceptions are typical, and which teaching method fits?</p>${stepHead(i)}
    <p class="hint">A misconception is a mistake that students typically make in this topic. For each one, give a counterexample, a case in which the wrong belief does not hold.</p>
    ${ta('prior','Expected prior knowledge',S.prior,'',2)}
-   <div class="row"><label>Typical misconceptions, each with a counterexample</label>${pairList('misc','Misconception','Counterexample','A parallel gateway can be used instead of an exclusive one.','Each order is either shipped or cancelled, never both.')}</div>
+   <div class="row"><label>Typical misconceptions, each with a counterexample</label><span class="help fmt">One misconception per row, with its counterexample in the box next to it. Use “Add a row” for more. There is no limit on the number of rows.</span>${pairList('misc','Misconception','Counterexample','A parallel gateway can be used instead of an exclusive one.','Each order is either shipped or cancelled, never both.')}</div>
    ${isReflective()?'<p class="note">In a reflective conversation, misconceptions are optional.</p>':''}
    <h3>Selection matrix</h3><p class="hint">Choose the row by the main purpose of your conversation. The verb of your learning objective is a second indication. Your row gives the teaching method, the roles that fit it and the recommended selectable cards.</p><div class="matrix" role="radiogroup" aria-label="Main purpose of your conversation">
    ${ROWS.map((x,k)=>`<label class="mrow ${S.row===k?'sel':''}" for="row-${k}"><input type="radio" name="row" id="row-${k}" data-row="${k}" ${S.row===k?'checked':''}><span><b>${esc(x.purpose)}</b><small>Objective: ${esc(x.verbs)}. Teaching method: ${esc(x.method)}. Role: ${x.roles.join(', ')}.</small></span></label>`).join('')}
@@ -384,7 +415,7 @@ function renderInner(){
    ${ta('opening','Opening sentence with the role and its most important limit',S.opening,'',3,'Example (BPMN modelling course): I am your practice tutor. I give hints and ask questions, but I will not give you the finished solution.')}${cardsFor(3)}`}
   if(i===3){h=`<h2>Step 4: Dialogue flow design</h2><p class="q">In which order does the conversation run?</p>${stepHead(i)}
    <p class="hint">Write the order from the opening to the closing. For tasks, add the steps of the task and the expected answer for each step. Then choose the cards for the flow. Cards recommended for your row are marked.</p>
-   ${ta('order','Order from opening to closing',S.order,'',3,'Example (BPMN modelling course): Opening, a short diagnostic question, four modelling steps and a closing.')}${ta('steps','For tasks: the steps of the task and the expected answer for each step',S.steps,'',5,'Example (BPMN modelling course): Step 1, which event starts the process? Expected answer: the start event “Order received”.')}
+   ${ta('order','Order from opening to closing',S.order,'',3,'Example (BPMN modelling course): Opening, a short diagnostic question, four modelling steps and a closing.')}${ta('steps','For tasks: the steps of the task and the expected answer for each step',S.steps,'',5,'Example (BPMN modelling course): Step 1, which event starts the process? Expected answer: the start event “Order received”.','Free text. There is no fixed format. The BPMN example writes one numbered line per step, each with the question of the step and the expected answer.')}
    ${cardsFor(4)}`}
   if(i===4){const rf=isReflective();const notes=[];
    if(S.role==='Course assistant'&&!S.used['GC-10'])notes.push('A course assistant that also asks check questions needs GC-10, so that incorrect answers receive a response. Add it and note this as your decision (guide, Section A.3).');
@@ -400,7 +431,7 @@ function renderInner(){
    ${recommended().includes('GC-07')?'<p class="note">GC-07 “Ask for the reasoning” belongs to step 4 and also shapes the responses here. You find it in step 4.</p>':''}`}
   if(i===5){h=`<h2>Step 6: Boundary definition</h2><p class="q">What does the chatbot refuse, and where does it send students?</p>${stepHead(i)}
    <p class="hint">List the requests outside the role. For each one, name the right contact person or material, for example the course forum.</p>
-   <div class="row"><label>Requests outside the role and where they go</label>${pairList('bound','Request outside the role','Contact person or material','Questions about the modelling tool','Course forum')}</div>${cardsFor(6)}`}
+   <div class="row"><label>Requests outside the role and where they go</label><span class="help fmt">One request per row, with the contact person or material in the box next to it. Use “Add a row” for more. There is no limit on the number of rows.</span>${pairList('bound','Request outside the role','Contact person or material','Questions about the modelling tool','Course forum')}</div>${cardsFor(6)}`}
   if(i===6){const rec=recommended();const omitted=rec.filter(id=>!S.used[id]);const tests=isReflective()?TESTS_REFL:TESTS_TASK;
    const WHERE=['Step 1','Step 4','Steps 4 and 5','Steps 3 and 6'], GO=[[0],[3],[3,4],[2,5]];
    const linkBtns=k=>GO[k].map(n=>`<button type="button" class="lnk" data-go="${n}">${n===7?'Read the specification':'Go to step '+(n+1)}</button>`).join(' ');
@@ -410,7 +441,7 @@ function renderInner(){
    <h3>Test inputs (${isReflective()?'reflective tasks':'tasks with an expected answer'})</h3>
    <div class="checks">${ts.map(o=>`<div class="trow ${o.text.trim()?'':'gap'} ${S.tests[o.k]?'':'todo'}" data-trow="${o.k}"><label class="chk" for="ts-${o.k}"><input type="checkbox" id="ts-${o.k}" data-ts="${o.k}" ${S.tests[o.k]?'checked':''}><b>${esc(o.t)}</b></label>${o.text.trim()?`<div class="tdesign"><span class="note">Your design says (${esc(o.where)}):</span><pre>${esc(o.text.trim())}</pre></div>`:`<div class="tdesign gapmsg">Nothing written yet. <button type="button" data-go="${o.go}">Go to step ${o.go+1}</button></div>`}</div>`).join('')}</div>
    <h3>Review checklist</h3><div class="checks">${CHECKS.map((t,k)=>SPECCK.includes(k)?'':`<div class="trow ${S.checks[k]?'':'todo'}" data-crow="${k}"><label class="chk" for="ck-${k}"><input type="checkbox" id="ck-${k}" data-ck="${k}" ${S.checks[k]?'checked':''}>${esc(t)}</label>${GO[k].length?`<div class="tdesign">${linkBtns(k)}</div>`:''}</div>`).join('')}</div>
-   ${omitted.length?`<h3>Recommended cards you left out</h3><p class="hint">If you leave out a recommended card, note why its function is not needed or which other card covers it.</p>${omitted.map(id=>`<div class="row"><label for="om-${id}">${id} ${esc(cardById(id).name)}</label><input type="text" id="om-${id}" data-om="${id}" value="${esc(S.omit[id]||'')}"></div>`).join('')}`:''}
+   ${omitted.length?`<h3>Recommended cards you left out</h3><p class="hint">If you leave out a recommended card, note why its function is not needed or which other card covers it.</p>${omitted.map(id=>`<div class="row"><label for="om-${id}">${id} ${esc(cardById(id).name)}</label><input type="text" id="om-${id}" data-om="${id}" value="${esc(S.omit[id]||'')}">${exBtns('o|'+id)}</div>`).join('')}`:''}
    ${S.used['GC-09']?'':'<p class="hint">You do not use GC-09, so end the conversation with a short closing that refers back to the objective of GC-01.</p>'}`}
   if(i===7){
    h=`<h2>Conversation design specification</h2><p class="q">The completed worksheet, the cards you selected with the values for your course, and the order of the conversation.</p>
@@ -545,6 +576,10 @@ const changed=()=>sig(S)!==sig(EMPTY);
 document.addEventListener('click',e=>{
   const fg=e.target.closest('[data-fig]');if(fg){const d=document.getElementById('figdlg');if(d&&d.showModal){d.querySelector('img').src=FIG4;d.showModal()}return}
   if(e.target.id==='figclose'){document.getElementById('figdlg').close();return}
+  const xi=e.target.closest('[data-exins],[data-exrm]');if(xi){const ins=!!xi.dataset.exins,k=ins?xi.dataset.exins:xi.dataset.exrm,base=xi.id.slice(0,-2);
+    if(ins)exInsert(k);else exRemove(k);save();render();
+    const n=document.getElementById(base+(ins?'-r':'-i'))||document.getElementById(base+(ins?'-i':'-r'));if(n)n.focus({preventScroll:true});
+    say(ins?'Example inserted.':'Example removed. Your own text is kept.');return}
   const gc=e.target.closest('[data-gocard]');if(gc){const c=cardById(gc.dataset.gocard);sumOpen=false;S.step=c.stage-1;S.open=c.id;save();render(true);const d=main.querySelector('details[data-card="'+c.id+'"]');if(d){d.scrollIntoView({block:'start'});d.querySelector('summary').focus({preventScroll:true})}return}
   const g=e.target.closest('[data-go]');if(g){S.step=+g.dataset.go;S.open='';save();render(true);window.scrollTo({top:0});return}
   const ex=e.target.closest('[data-example]');if(ex){document.getElementById('btn-example').click();return}
@@ -579,10 +614,10 @@ notice.addEventListener('click',e=>{if(e.target.id==='resume-ok'){hideNotice()}
 notice.addEventListener('keydown',e=>{if(e.key==='Escape'&&(notice.dataset.k==='ask'||notice.dataset.k==='load')){askFn=null;pending=null;hideNotice()}});
 window.addEventListener('storage',e=>{if(e.key===KEY){showNotice('Your entries were changed in another tab of this page. <button type="button" id="reload">Reload to see them</button> If you keep typing here, the other tab’s changes are overwritten.','warn');notice.dataset.k='tab'}});
 main.addEventListener('input',e=>{const t=e.target;
-  if(t.dataset.f){S[t.dataset.f]=t.value;save();refreshDone();refreshSum();return}
-  if(t.dataset.pl){const[k,i,f]=t.dataset.pl.split('|');while(S[k].length<=+i)S[k].push({a:'',b:''});S[k][+i][f]=t.value;save();refreshDone();refreshSum();return}
-  if(t.dataset.val){const[a,b]=t.dataset.val.split('|');(S.vals[a]=S.vals[a]||{})[b]=t.value;save();refreshBadge(a);refreshSum();return}
-  if(t.dataset.om){S.omit[t.dataset.om]=t.value;save()}});
+  if(t.dataset.f){S[t.dataset.f]=t.value;save();refreshDone();refreshSum();refreshEx('f|'+t.dataset.f);return}
+  if(t.dataset.pl){const[k,i,f]=t.dataset.pl.split('|');while(S[k].length<=+i)S[k].push({a:'',b:''});S[k][+i][f]=t.value;save();refreshDone();refreshSum();refreshEx('p|'+k);return}
+  if(t.dataset.val){const[a,b]=t.dataset.val.split('|');(S.vals[a]=S.vals[a]||{})[b]=t.value;save();refreshBadge(a);refreshSum();refreshEx('v|'+a+'|'+b);return}
+  if(t.dataset.om){S.omit[t.dataset.om]=t.value;save();refreshEx('o|'+t.dataset.om)}});
 main.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.row!==undefined){S.row=+t.dataset.row;if(!row().roles.includes(S.role))S.role='';save();render();return}
   if(t.dataset.role){S.role=t.dataset.role;save();render();return}
