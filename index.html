@@ -40,13 +40,6 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(-
 button:hover{border-color:var(--accent)}
 button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:500}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-nav.steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px}
-nav.steps button{flex:0 0 auto;display:flex;gap:8px;align-items:center;padding:8px 12px;white-space:nowrap}
-nav.steps .n{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
-nav.steps button[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
-nav.steps button[aria-current="step"] .n{color:inherit}
-nav.steps .done::after{content:"\2713";color:var(--ok);font-size:12px}
-nav.steps button[aria-current="step"].done::after{color:inherit}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;display:grid;gap:16px}
 .panel h2{margin:0;font-size:18px;font-weight:600}
 .panel h2.hero{font-size:28px}
@@ -156,7 +149,6 @@ pre{white-space:pre-wrap;word-break:break-word;font-family:var(--font-mono);font
 .dlg{display:grid;gap:6px;font-size:14px;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
 .dlg p{margin:0}.dlg .who{font-weight:600}
 
-nav.steps{flex-wrap:wrap;overflow:visible}
 .tag{white-space:nowrap}
 .help{display:block;font-size:12px;color:var(--muted);margin:-2px 0 2px}
 .help.fmt{color:var(--fg)}
@@ -175,7 +167,7 @@ button[data-tickrec]{margin-left:6px;padding:3px 10px;font-size:13px}
 .pc{display:grid;gap:3px;min-width:0}.pl{display:none;font-size:12px;color:var(--muted)}
 @media (max-width:640px){.pl{display:block}}
 .pc textarea{min-height:56px}
-@media (max-width:640px){nav.steps{flex-wrap:nowrap;overflow-x:auto}header .tools{gap:6px}header .tools button{padding:6px 10px;font-size:14px}h1{font-size:20px}header .sub{font-size:13px}}
+@media (max-width:640px){header .tools{gap:6px}header .tools button{padding:6px 10px;font-size:14px}h1{font-size:20px}header .sub{font-size:13px}}
 
 .linked{margin:10px 0;padding:10px 12px;border:1px dashed var(--ctl);border-radius:6px;background:var(--accent-soft)}
 .linked pre{white-space:pre-wrap;font:inherit;margin:6px 0;color:var(--fg)}
@@ -206,6 +198,124 @@ button.lnk{border:0;background:transparent;color:var(--accent);padding:2px 6px;t
 #summary .note{margin:0}
 details.card{scroll-margin-top:max(64px,var(--sum-gap,76px))}
 textarea,input,.row,.trow,.decision,#main button,#main summary{scroll-margin-top:var(--sum-gap,76px)}
+/* Design layer: tokens, stepper, card component and start page. */
+:root{
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --r1:6px; --r2:10px; --r3:16px; --r-pill:999px;
+  --fs-xs:13px; --fs-sm:14px; --fs-md:16px; --fs-lg:18px; --fs-xl:22px; --fs-2xl:28px;
+  --ok-soft:#e3f3e9; --todo:#8a5a00; --todo-soft:#fbefd2; --info:#0d6a72; --info-soft:#dcefef;
+  --shadow:0 1px 2px rgba(16,24,32,.06),0 2px 8px rgba(16,24,32,.06);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ok-soft:#133326; --todo:#f0c46a; --todo-soft:#3a2e12; --info:#58c2c9; --info-soft:#16363a; --shadow:0 1px 2px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{--ok-soft:#133326; --todo:#f0c46a; --todo-soft:#3a2e12; --info:#58c2c9; --info-soft:#16363a; --shadow:0 1px 2px rgba(0,0,0,.4)}
+body{font-size:var(--fs-md)}
+.panel{border-radius:var(--r2);padding:var(--s5);gap:var(--s4);box-shadow:var(--shadow)}
+.panel h2{font-size:var(--fs-xl)}
+.panel h2.hero{font-size:var(--fs-2xl);line-height:1.2}
+@media (max-width:640px){.panel{padding:var(--s4)}.panel h2{font-size:var(--fs-lg)}.panel h2.hero{font-size:var(--fs-xl)}}
+.q{font-size:var(--fs-lg)}
+.hint,.help,.note,.mrow small,.flow .qq,.legend,.fact p,.terms dd,.ex,.warn,.box,.missing,.trow .tdesign,label,.chk,.use,details.opt>summary,#summary summary,#summary .sbody,.notice{font-size:var(--fs-sm)}
+.hint,.help,.note,.mrow small,.flow .qq,.legend,.fact p,.terms dd,.ex,.mrow.off b,.mrow.off small,button.ghost{color:var(--fg)}
+.lead,.q,p.hint,.hint>p,.help,p.note,span.note,.cbody>p,.stephead p,.intro-cards p,.fact p,.box>p,.mrow small,.flow .qq{max-width:65ch}
+.cbody{font-size:var(--fs-md);gap:var(--s3);padding:var(--s2) var(--s4) var(--s4)}
+.box{border-radius:var(--r1);padding:var(--s3) var(--s4)}
+button{border-radius:var(--r1);transition:background-color .15s,border-color .15s,box-shadow .15s}
+:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Stepper */
+nav.steps{display:flex;align-items:flex-start;gap:var(--s3);margin-bottom:var(--s4);padding:0;overflow:visible;flex-wrap:nowrap}
+.startlink{flex:0 0 auto;align-self:center;border:0;background:none;color:var(--accent);text-decoration:underline;text-underline-offset:3px;padding:var(--s2) var(--s1);font-size:var(--fs-sm)}
+.startlink[aria-current="step"]{font-weight:700;text-decoration-thickness:2px}
+.stepper{list-style:none;margin:0;padding:0;display:flex;flex:1 1 auto;min-width:0}
+.stepper .st{flex:1 1 0;position:relative;min-width:0}
+.stepper .st+.st::before{content:"";position:absolute;top:17px;left:-50%;width:100%;height:2px;background:var(--ctl)}
+.stepper .st.is-done+.st::before,.stepper .st.is-done::before{background:var(--accent)}
+.stepper button{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;align-items:center;gap:var(--s2);border:0;background:none;padding:0 var(--s1) var(--s1);color:var(--fg);font-size:var(--fs-sm);border-radius:var(--r1)}
+.stepper .dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--ctl);background:var(--surface);font-weight:700;font-size:var(--fs-sm);color:var(--fg)}
+.stepper .dot svg{width:18px;height:18px}
+.stepper .is-done .dot{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.stepper .is-cur .dot{border-color:var(--accent);box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--accent)}
+.stepper .sname{text-align:center;line-height:1.25}
+.stepper .is-cur .sname{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.specbtn{flex:0 0 auto;align-self:center;border:2px solid var(--accent);color:var(--accent);background:var(--surface);font-weight:600;padding:var(--s2) var(--s4)}
+.specbtn[aria-current="step"]{background:var(--accent);color:var(--accent-fg)}
+.stepmini{display:none}
+@media (max-width:899px){
+  .stepper,.startlink,.specbtn{display:none}
+  .stepmini{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);width:100%;padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r2);background:var(--surface)}
+  .stepmini .stepnow{margin:0;font-weight:600;flex:1 1 220px}
+  .stepmini .jump{margin:0;font-weight:500}
+  .stepmini select{width:auto;flex:0 1 260px;min-height:44px}
+}
+
+/* Guideline card component */
+details.card,details.card.core{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:var(--r2);background:var(--surface);box-shadow:var(--shadow)}
+details.card.core{border-color:var(--ctl)}
+details.card.st-done,details.card.st-linked{border-left-color:var(--ok)}
+details.card.st-default,details.card.st-info{border-left-color:var(--info)}
+details.card.st-todo{border-left-color:var(--todo)}
+details.card>summary{gap:var(--s2) var(--s3);padding:var(--s3) var(--s4);min-height:48px}
+details.card>summary .ctitle{font-weight:600}
+.chip,.gc.chip{font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:600;padding:2px var(--s2);border-radius:var(--r1);background:var(--info-soft);color:var(--fg);border:1px solid var(--accent)}
+.badge{font-size:var(--fs-xs);border-radius:var(--r-pill);padding:2px var(--s2);color:var(--fg)}
+.badge.kind{border:1px solid var(--ctl);font-weight:600}
+.badge.kind.core{background:var(--fg);color:var(--surface);border-color:var(--fg)}
+.badge.rec{color:var(--fg);border-color:var(--accent);background:var(--info-soft)}
+.badge.bad{color:var(--fg);border-color:var(--todo);background:var(--todo-soft)}
+.pill{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-weight:600;border:1px solid transparent}
+.pill svg{width:14px;height:14px;flex:0 0 auto}
+.pill-done,.pill-linked{background:var(--ok-soft);color:var(--fg);border-color:var(--ok)}
+.pill-done svg,.pill-linked svg{color:var(--ok)}
+.pill-default,.pill-ex{background:var(--info-soft);color:var(--fg);border-color:var(--info)}
+.pill-todo{background:var(--todo-soft);color:var(--fg);border-color:var(--todo)}
+.pill-todo svg{color:var(--todo)}
+details.card>summary .use.note{margin-left:0}
+.cardwrap.hasuse details.card>summary{padding-right:170px}
+@media (max-width:640px){.cardwrap.hasuse details.card>summary{padding-right:var(--s4)}.pill{margin-left:0}}
+
+/* Start page */
+.facts .fact{display:grid;gap:var(--s2);align-content:start;padding:var(--s4);border-radius:var(--r2);background:var(--surface);box-shadow:var(--shadow)}
+.facts .fact b{margin:0;font-size:var(--fs-md)}
+.ficon{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r2);background:var(--info-soft);color:var(--accent)}
+.ficon svg{width:22px;height:22px}
+.flowstrip{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s3)}
+.flowstrip li{display:flex;align-items:center;gap:var(--s2);min-width:0}
+.flowstrip .fs-box{flex:1 1 auto;display:grid;gap:2px;min-height:64px;align-content:center;text-align:center;padding:var(--s2) var(--s3);border:2px solid var(--accent);border-radius:var(--r2);background:var(--info-soft);font-weight:600;font-size:var(--fs-sm)}
+.flowstrip .fs-ext .fs-box{border-style:dashed;background:var(--surface)}
+.flowstrip .fs-cap{font-weight:400;font-size:var(--fs-xs)}
+.flowstrip svg{flex:0 0 auto;width:20px;height:20px;color:var(--accent)}
+@media (max-width:640px){.flowstrip{grid-template-columns:1fr}.flowstrip li{flex-direction:column;align-items:stretch}.flowstrip svg{align-self:center;transform:rotate(90deg)}}
+.excard{border:1px solid var(--line);border-left:4px solid var(--info);border-radius:var(--r2);background:var(--surface);box-shadow:var(--shadow)}
+.excard .exhead{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);padding:var(--s3) var(--s4)}
+.excard .exhead strong{font-weight:600}
+
+/* Touch targets and motion */
+@media (max-width:640px){
+  button,select,summary,.chk,.use,.mrow,details.drafts>summary{min-height:44px}
+  button.qbtn{width:44px;height:44px;min-width:44px}
+  button.lnk,.startlink{min-height:44px}
+  .chk,.use{align-items:center}
+}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* Live design panel at 1180 px and wider */
+#dpanel{display:none}
+@media (min-width:1180px){
+  body.with-panel .wrap{max-width:1360px}
+  body.with-panel .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--s5);align-items:start}
+  body.with-panel #summary{display:none}
+  #dpanel:not([hidden]){display:grid;gap:var(--s4);position:sticky;top:var(--s4);max-height:calc(100vh - 2*var(--s4));overflow:auto;padding:var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--shadow)}
+}
+#dpanel .dphead{margin:0;font-size:var(--fs-lg);font-weight:600}
+#dpanel .dpsec{display:grid;gap:var(--s2)}
+#dpanel .dplabel{margin:0;font-size:var(--fs-sm)}
+#dpanel progress{width:100%;height:10px;accent-color:var(--accent)}
+#dpanel h3{margin:0}
+#dpanel .dplist{list-style:none;margin:0;padding:0;display:grid;gap:var(--s2)}
+#dpanel .dplist li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);justify-content:space-between}
+#dpanel .dplist .lnk{padding:2px 0;text-align:left;font-size:var(--fs-sm)}
+#dpanel .preview{margin:0}
+@media print{#dpanel{display:none!important}}
 </style>
 </head>
 <body>
@@ -229,7 +339,7 @@ textarea,input,.row,.trow,.decision,#main button,#main summary{scroll-margin-top
 <div id="notice" class="notice" role="status" hidden></div>
 <nav class="steps" id="stepbar" aria-label="Steps"></nav>
 <aside id="summary" aria-label="Your answers so far" hidden></aside>
-<main id="main"></main>
+<div class="layout"><main id="main"></main><aside id="dpanel" aria-label="Your design so far" hidden></aside></div>
 </div>
 <dialog id="figdlg" aria-label="Figure: what the chatbot does after a student answer"><div class="figbar"><span>Scroll to see the whole figure. Press Escape to close.</span><button type="button" id="figclose">Close</button></div><div class="figscroll"><img alt="Flowchart of the responses to a student answer, see the description of the figure in step 5."></div></dialog>
 
@@ -386,7 +496,14 @@ function sumHtml(){
  ${item('Row and suggested teaching method',r?r.purpose+'. '+r.method+'.':'',1)}${item('Role',S.role,2)}${item('Opening sentence',S.opening.trim(),2)}
  <div class="si"><b>Cards in your design</b><ul class="slist">${cs.map(c=>{const st=statusOf(c.id);return `<li><button type="button" class="lnk" data-gocard="${c.id}">${c.id} ${esc(c.name)}</button> <span class="note">step ${c.stage}</span> <span class="badge ${st.ok?'ok':'todo'}">${esc(st.t)}</span></li>`}).join('')}</ul><span class="note">GC-02 has no box. It is applied with your row in step 2.</span></div>
  <p class="note">This summary is built from your entries in this browser. Nothing is sent anywhere.</p></div></details>`}
-function refreshSum(){const el=document.getElementById('summary');if(!el)return;el.hidden=S.step<0;el.innerHTML=S.step<0?'':sumHtml();setSumGap()}
+function refreshSum(){const el=document.getElementById('summary');if(!el)return;el.hidden=S.step<0;el.innerHTML=S.step<0?'':sumHtml();setSumGap();renderPanel()}
+function panelHtml(){const n=[0,1,2,3,4,5,6].filter(i=>done(i)).length;
+ const items=['GC-01','GC-02','GC-04','GC-12','GC-14'].map(id=>{const c=cardById(id);let pill;
+  if(id==='GC-02'){const ok=S.row>=0;pill=`<span class="badge pill pill-${ok?'done':'todo'}">${PICON[ok?'done':'todo']}<span>${ok?'Done':'To do'}</span><span class="sr">: GC-02 has no box. It is applied with your row in step 2.</span></span>`}
+  else pill=pillHtml(id).replace('badge status pill','badge pill');
+  return `<li><button type="button" class="lnk" data-gocard="${id}">${id} ${esc(c.name)}</button>${pill}</li>`}).join('');
+ return `<h2 class="dphead">Your design so far</h2><div class="dpsec"><p class="dplabel"><b>${n} of 7</b> steps done</p><progress max="7" value="${n}" aria-label="Steps done">${n} of 7</progress></div><div class="dpsec"><h3>Core cards</h3><ul class="dplist">${items}</ul></div><div class="dpsec">${previewHtml('step3')}</div>`}
+function renderPanel(){const a=document.getElementById('dpanel');if(!a)return;const on=S.step>=0;document.body.classList.toggle('with-panel',on);a.hidden=!on;a.innerHTML=on?panelHtml():''}
 function setSumGap(){const el=document.getElementById('summary');const h=el&&!el.hidden?Math.ceil(el.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--sum-gap',(h+16)+'px')}
 window.addEventListener('resize',setSumGap);
 let tabNav=false;document.addEventListener('keydown',e=>{tabNav=e.key==='Tab'},true);document.addEventListener('mousedown',()=>{tabNav=false},true);
@@ -396,6 +513,10 @@ const linkText=id=>LINKS[id]?LINKS[id].get():'';
 const fieldsFilled=id=>{const v=S.vals[id]||{};return !!(v.va||'').trim()};const extraOnly=id=>{const v=S.vals[id]||{};return !fieldsFilled(id)&&!!((v.ex||'').trim()||(v.no||'').trim())};
 const statusOf=id=>{if(fieldsFilled(id))return{ok:1,t:'Decision filled in'};const L=LINKS[id];if(L&&L.counts!==false&&linkText(id).trim())return{ok:1,t:'Taken from step '+L.n};if(DEF[id])return{ok:1,t:'Default is used'};return{ok:0,t:extraOnly(id)?'Write your decision. You only added an example or a note.':'Write your decision'}};
 const detailsDone=id=>!!statusOf(id).ok;
+const PICON={'done':'<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>','linked':'<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h10M9 4.5L12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>','default':'<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>','todo':'<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/></svg>'};
+function pillOf(id){const st=statusOf(id);if(!st.ok)return{k:'todo',t:'To do',full:st.t};if(fieldsFilled(id))return{k:'done',t:'Done',full:st.t};const L=LINKS[id];if(L&&L.counts!==false&&linkText(id).trim())return{k:'linked',t:'From step '+L.n,full:st.t};return{k:'default',t:'Default applied',full:st.t}}
+function pillHtml(id){const p=pillOf(id);return `<span class="badge status pill pill-${p.k}" title="${esc(p.full)}">${PICON[p.k]}<span>${p.t}</span><span class="sr">: ${esc(p.full)}</span></span>`}
+function cardState(c){if(!isUsed(c))return 'st-off';if(!needsBoxes(c))return 'st-info';return 'st-'+pillOf(c.id).k}
 const testOk=k=>!!S.tests[k]&&!!testSource(k).text.trim();
 function done(i){return doneFields(i)&&coreDone(i)}
 // E2: a step gets its checkmark only when every core card of the step with a decision box has statusOf ok (GC-02 has no box and follows the row).
@@ -420,15 +541,15 @@ function cardHtml(c){
   const rec=recommended().includes(c.id),fit=cardFit(c),used=isUsed(c);
   const v=S.vals[c.id]||{};
   const roles=c.roles==='all'?'All roles':c.roles.join(', ');
-  const st=statusOf(c.id);const status=used&&needsBoxes(c)?`<span class="badge status ${st.ok?'ok':'todo'}">${esc(st.t)}</span>`:'';
-  const badges=(c.core?'<span class="badge core">Core card</span>':'')+(rec?'<span class="badge rec">Recommended for your row</span>':'')+(!fit?`<span class="badge bad">${gc10ca(c)?'Needed only with check questions':'Not relevant for your role'}</span>`:'')+status;
+  const status=used&&needsBoxes(c)?pillHtml(c.id):'';
+  const badges=(c.core?'<span class="badge kind core">Core</span>':'<span class="badge kind">Optional</span>')+(rec?'<span class="badge rec">Recommended for your row</span>':'')+(!fit?`<span class="badge bad">${gc10ca(c)?'Needed only with check questions':'Not relevant for your role'}</span>`:'')+status;
   const useNote=c.core?'<span class="use note">Used in every design</span>':'';const useBox=c.core?'':`<label class="use" for="use-${c.id}"><input type="checkbox" id="use-${c.id}" data-use="${c.id}" aria-label="Use this card, ${c.id} ${esc(c.name)}" ${used?'checked':''}>Use this card</label>`;
   const open=c.id==='GC-01'?!gc01Closed:S.open===c.id;
   const dec=used&&needsBoxes(c)?`<div class="decision"><div class="row"><label for="va-${c.id}">${DLABEL[c.id]||'Your decision'}</label>${DLINE[c.id]?`<span class="help fmt">${DLINE[c.id]}</span>`:''}<textarea id="va-${c.id}" class="${SHORT.includes(c.id)?'short':''}" data-val="${c.id}|va" placeholder="${esc(PH[c.id]||c.decide)}">${esc(v.va||'')}</textarea>${exBtns('v|'+c.id+'|va')}</div>${c.id==='GC-01'?previewHtml('gc01'):''}
    <details class="opt" ${(v.ex||v.no)?'open':''}><summary>Add an example from your course or a note (optional)</summary><div class="grid2">
    <div class="row"><label for="ex-${c.id}">Example in this course</label><textarea id="ex-${c.id}" data-val="${c.id}|ex" placeholder="What the chatbot says here, in your course">${esc(v.ex||'')}</textarea>${exBtns('v|'+c.id+'|ex')}</div>
    <div class="row"><label for="no-${c.id}">Course notes</label><textarea id="no-${c.id}" data-val="${c.id}|no" placeholder="Your remarks, for example why you adapted the card">${esc(v.no||'')}</textarea>${exBtns('v|'+c.id+'|no')}</div></div></details></div>`:'';
-  return `<div class="cardwrap ${c.core?'':'hasuse'}">${useBox}<details class="card ${c.core?'core':''}" data-card="${c.id}" ${open?'open':''}><summary><span class="gc">${c.id}</span><strong>${esc(c.name)}</strong>${badges}${useNote}</summary><div class="cbody">
+  return `<div class="cardwrap ${c.core?'':'hasuse'}">${useBox}<details class="card ${c.core?'core':''} ${cardState(c)}" data-card="${c.id}" ${open?'open':''}><summary><span class="gc chip">${c.id}</span><strong class="ctitle">${esc(c.name)}</strong>${badges}${useNote}</summary><div class="cbody">
   ${c.id==='GC-01'?dec+`<details class="more why" data-card="WHY-GC-01"${S.open==='WHY-GC-01'?' open':''}><summary>Why this card matters</summary><div class="cbody">`:''}
   <p><b>Use it when:</b> ${esc(c.when)}</p>
   <p><b>What the chatbot does:</b> ${esc(c.does)}</p>
@@ -450,7 +571,7 @@ function cardsFor(stage){
 const EX_HINT={objective:'Example (BPMN modelling course): Students can model a business process with an exclusive gateway in BPMN 2.0.',activity:'Example (BPMN modelling course): The students model the order process themselves, step by step.'};
 
 function renderInner(){
-  document.getElementById('stepbar').innerHTML=`<button type="button" data-go="-1" ${S.step===-1?'aria-current="step"':''}>Start here</button>`+STEPNAMES.map((n,i)=>`<button type="button" data-go="${i}" ${i===S.step?'aria-current="step"':''} class="${done(i)?'done':''}"><span class="n">${i<7?i+1:'&#8594;'}</span>${n}</button>`).join('');
+  renderStepbar();
   const i=S.step;let h='';
   if(i===-1)h=introHtml();
   if(i===0){h=`<h2>Step 1: Purpose definition</h2><p class="q">What should students be able to do after the conversation, and what will they do in it?</p>${stepHead(i,`<div class="hint"><p>Fill in this step from top to bottom, in three parts.</p><ol class="todo"><li><b>Learning objective:</b> what students should be able to do after the conversation. Use a verb such as explain, implement, differentiate or critique.</li><li><b>Intended student activity:</b> what students do in the conversation, for example model a process step by step.</li><li><b>Card GC-01, below the two fields:</b> open it and write in its box how the chatbot tells students the objective and what they will do. Use the words of students and at most two sentences.</li></ol><p>The first two fields describe the objective for your design. GC-01 turns the same objective into the words that the chatbot says to students when the conversation opens. It must match the learning objective above.</p></div>`)}
@@ -528,13 +649,15 @@ function introHtml(){
  return `<h2 class="hero">Plan one chatbot conversation for your course</h2>
  <p class="lead">Work through seven steps to create a written design that you can share, or paste as instructions into a separate chatbot tool.</p>
  <div class="tools startrow"><button type="button" class="primary" data-go="0">Start with step 1</button><button type="button" data-example="1">Try it with the example first</button></div>
+ <div class="three facts">
+  <div class="fact"><span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h11l3 3v13H5z M8 10h8 M8 14h8 M8 18h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></span><b>What you need</b><p>One learning objective from a course you teach, your course material, and the mistakes students typically make in this topic.</p></div>
+  <div class="fact"><span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="6" r="2" fill="currentColor"/><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="5" cy="18" r="2" fill="currentColor"/><path d="M10 6h10 M10 12h10 M10 18h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><b>What you do</b><p>Answer one question in each of seven steps. In every step, guideline cards (GC) tell you what to decide.</p></div>
+  <div class="fact"><span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l4 4v14H6z M14 3v4h4 M9 13l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></span><b>What you get</b><p>A written design for one chatbot conversation that you can copy as text: the conversation order, the cards you chose and the values for your course. It does not create or run a chatbot, and it does not depend on a particular chatbot tool.</p></div>
+ </div>
+ <ol class="flowstrip"><li><span class="fs-box">Your course</span><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></li><li><span class="fs-box">Seven steps in this tool</span><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></li><li><span class="fs-box">Written design</span><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></li><li class="fs-ext"><span class="fs-box">Your chatbot tool<span class="fs-cap">separate tool, not part of this page</span></span></li></ol>
+ ${(()=>{const c=cardById('GC-01');return `<div class="excard"><div class="exhead"><span class="gc chip">${c.id}</span><strong>${esc(c.name)}</strong><span class="badge kind core">Core</span><span class="badge pill pill-ex">Example</span></div><div class="cbody"><p><b>What the chatbot does:</b> ${esc(c.does)}</p><p class="ex">“${esc(c.ex)}”</p></div></div>`})()}
  <p class="lead">This guide helps you, as a lecturer, to plan how a chatbot should talk with your students about one learning objective. You do not build the chatbot and you do not need technical knowledge. You describe what it should do, step by step. The result is a conversation design specification that you can hand to whoever sets up the chatbot.</p>
  <div class="box intro-cards"><h3>What a guideline card is</h3><p>A guideline card is a short card with one rule for how the chatbot should talk to students at a certain moment, for example at the opening or after an incorrect answer. Five cards are used in every design, and you choose the other cards that fit your course. You fill in each card you use with the details of your course. The cards appear step by step in this tool, and you do not need any technical knowledge.</p></div>
- <div class="three">
-  <div class="fact"><b>What you need</b><p>One learning objective from a course you teach, your course material, and the mistakes students typically make in this topic.</p></div>
-  <div class="fact"><b>What you do</b><p>Answer one question in each of seven steps. In every step, guideline cards (GC) tell you what to decide.</p></div>
-  <div class="fact"><b>What you get</b><p>A written design for one chatbot conversation that you can copy as text: the conversation order, the cards you chose and the values for your course. It does not create or run a chatbot, and it does not depend on a particular chatbot tool.</p></div>
- </div>
  <details class="more" data-card="STEPS"${S.open==='STEPS'?' open':''}><summary>Show the seven steps</summary>
  <h3>The seven steps</h3>
  <p class="hint">Select a step to jump to it. The cards shown for each step are the rules you will meet there.</p>
@@ -644,7 +767,7 @@ document.addEventListener('click',e=>{
     const n=document.getElementById(base+(ins?'-r':'-i'))||document.getElementById(base+(ins?'-i':'-r'));if(n)n.focus({preventScroll:true});
     say(ins?'Example inserted.':'Example removed. Your own text is kept.');return}
   const hb=e.target.closest('[data-help]');if(hb){const k=hb.dataset.help,o=!openHelp.has(k);if(o)openHelp.add(k);else openHelp.delete(k);hb.setAttribute('aria-expanded',String(o));const hp=document.getElementById('hp-'+k);if(hp)hp.hidden=!o;return}
-  const fo=e.target.closest('[data-focus]');if(fo){const f=document.getElementById(fo.dataset.focus);if(f){f.focus();f.scrollIntoView({block:'nearest'})}return}
+  const fo=e.target.closest('[data-focus]');if(fo){let f=document.getElementById(fo.dataset.focus);if(!f&&fo.dataset.focus==='opening'){S.step=2;S.open='';save();render(true);f=document.getElementById('opening')}if(f){f.focus();f.scrollIntoView({block:'center'})}return}
   const gc=e.target.closest('[data-gocard]');if(gc){const c=cardById(gc.dataset.gocard);sumOpen=false;if(c.id==='GC-01')gc01Closed=false;S.step=c.stage-1;S.open=c.id;save();render(true);const d=main.querySelector('details[data-card="'+c.id+'"]');if(d){d.scrollIntoView({block:'start'});d.querySelector('summary').focus({preventScroll:true})}return}
   const g=e.target.closest('[data-go]');if(g){S.step=+g.dataset.go;S.open='';save();render(true);window.scrollTo({top:0});return}
   const ex=e.target.closest('[data-example]');if(ex){document.getElementById('btn-example').click();return}
@@ -694,8 +817,14 @@ main.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.ts!==undefined){S.tests[t.dataset.ts]=t.checked;save();refreshDone();refreshReview()}});
 document.getElementById('summary').addEventListener('toggle',e=>{if(e.target.id==='sumdet'){sumOpen=e.target.open;setSumGap()}},true);
 main.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.card){if(d.dataset.card==='GC-01')gc01Closed=!d.open;if(d.open)S.open=d.dataset.card}},true);
-function refreshBadge(id){const s=document.querySelector('details[data-card="'+id+'"] .badge.status');if(s){const st=statusOf(id);s.className='badge status '+(st.ok?'ok':'todo');s.textContent=st.t}}
-function refreshDone(){document.querySelectorAll('#stepbar button[data-go]').forEach(b=>{const k=+b.dataset.go;if(k>=0)b.classList.toggle('done',done(k))})}
+function refreshBadge(id){const d=document.querySelector('details[data-card="'+id+'"]');const s=d&&d.querySelector('.badge.status');if(s){s.outerHTML=pillHtml(id);d.className=d.className.replace(/ ?st-[a-z]+/g,'')+' '+cardState(cardById(id))}}
+function refreshDone(){renderStepbar();renderPanel()}
+function renderStepbar(){const sb=document.getElementById('stepbar');if(!sb)return;const cur=S.step;
+ const items=STEPNAMES.slice(0,7).map((n,i)=>{const d=done(i),c=i===cur;return `<li class="st${d?' is-done':''}${c?' is-cur':''}"><button type="button" data-go="${i}"${c?' aria-current="step"':''} class="${d?'done':''}"><span class="dot" aria-hidden="true">${d?'<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>':i+1}</span><span class="sname"><span class="sr">Step ${i+1}: </span>${n}</span>${d?'<span class="sr">, done</span>':''}</button></li>`}).join('');
+ const now=cur===-1?'Start here':cur===7?'Specification':`Step ${cur+1} of 7: ${STEPNAMES[cur]}`;
+ const opts=[['-1','Start here'],...STEPNAMES.slice(0,7).map((n,i)=>[String(i),`Step ${i+1}: ${n}${done(i)?' (done)':''}`]),['7','Specification']];
+ sb.innerHTML=`<button type="button" class="startlink" data-go="-1"${cur===-1?' aria-current="step"':''}>Start here</button><ol class="stepper">${items}</ol><button type="button" class="specbtn" data-go="7"${cur===7?' aria-current="step"':''}>Specification</button><div class="stepmini"><p class="stepnow">${now}</p><label class="jump" for="jumpstep">Jump to step</label><select id="jumpstep">${opts.map(o=>`<option value="${o[0]}"${+o[0]===cur?' selected':''}>${o[1]}</option>`).join('')}</select></div>`}
+document.getElementById('stepbar').addEventListener('change',e=>{if(e.target.id==='jumpstep'){S.step=+e.target.value;S.open='';save();render(true);window.scrollTo({top:0})}});
 render();
 (function(){let seen=false;try{seen=sessionStorage.getItem('gc-seen')==='1';sessionStorage.setItem('gc-seen','1')}catch(e){}
   if(!seen&&changed()){showNotice('A design from an earlier visit is still saved in this browser. <button type="button" id="resume-ok">Continue with it</button> <button type="button" id="resume-new">Delete it and start empty</button> On a shared computer, start empty.','warn');notice.dataset.k='resume'}})();
