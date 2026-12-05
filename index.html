@@ -49,6 +49,8 @@ nav.steps .done::after{content:"\2713";color:var(--ok);font-size:12px}
 nav.steps button[aria-current="step"].done::after{color:inherit}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;display:grid;gap:16px}
 .panel h2{margin:0;font-size:18px;font-weight:600}
+.panel h2.hero{font-size:28px}
+@media (max-width:640px){.panel h2.hero{font-size:22px}}
 .q{font-size:16px;margin:0;color:var(--fg)}
 .hint{margin:0;color:var(--muted);font-size:13px}
 label{display:block;font-weight:500;font-size:13px;margin-bottom:4px}
@@ -114,6 +116,9 @@ button.qbtn{width:24px;height:24px;min-width:24px;padding:0;border-radius:50%;fo
 .preview .bubble .who{font-weight:600}
 .preview .pvempty{margin:0;font-size:16px;color:var(--muted)}
 .preview .note{margin:0}
+.preview .pvmiss{color:var(--muted);font-style:italic}
+.preview .pvlinks{margin:0;display:flex;flex-wrap:wrap;gap:4px 12px}
+.help.after{margin:4px 0 0}
 details.why{margin:6px 0 0}
 .decision textarea.short{min-height:44px}
 details.opt{margin-top:8px}
@@ -199,7 +204,8 @@ button.lnk{border:0;background:transparent;color:var(--accent);padding:2px 6px;t
 #summary .si pre{white-space:pre-wrap;font:inherit;margin:2px 0 0;color:var(--fg)}
 #summary .slist{margin:4px 0;padding-left:18px;display:grid;gap:4px}
 #summary .note{margin:0}
-details.card{scroll-margin-top:64px}
+details.card{scroll-margin-top:max(64px,var(--sum-gap,76px))}
+textarea,input,.row,.trow,.decision,#main button,#main summary{scroll-margin-top:var(--sum-gap,76px)}
 </style>
 </head>
 <body>
@@ -314,6 +320,8 @@ const SHORT=['GC-08','GC-09','GC-10','GC-11','GC-12'];
 const PH={'GC-03':'Question: ...  Known: ...  Partly known: ...  Not known: ...','GC-11':'Number of unsuccessful attempts before a worked example','GC-10':'Leave empty to use the default of the card: two hints per step, then a worked example.'};
 const DEF={'GC-10':'Two hints per step, then a worked example.'};
 const SPECCK=[4,5];
+const DLABEL={'GC-01':'What should the chatbot say at the start?','GC-12':'How many times should the chatbot ask for clarification before it rephrases the task?'};
+const DLINE={'GC-01':'In one or two sentences, tell students what they will practise and what they will learn.'};
 const CARDNOTE={'GC-03':'This is not a test. The chatbot asks what students already know, so that it can adapt the conversation to them. Write the question, then what the chatbot does in each case: the topic is known, partly known or not known. The topics are the ones in “Expected prior knowledge” above. Your learning objective does not need more detail for this card. Example (BPMN modelling course): Known: continue with step 1. Partly known or unknown: refer to the course material on events and tasks, then continue with step 1.'};
 const CHECKHELP={2:'A chatbot move is one thing the chatbot does, for example asking a question, giving a hint or giving feedback. Its pedagogical goal is what the move helps students learn or do. Tick this question if you can say this for every move in your design.'};
 const TESTHELP_TASK={4:'A student asks for something that the chatbot does not handle in its role, for example the solution to a graded task. Your design says where the chatbot sends the student. This comes from step 6.',5:'A student keeps giving a wrong answer after all the hints or attempts that you allowed. Your design says how many hints and attempts there are (GC-10 and GC-11 in step 5) and where the student goes after that. That is why the list from step 6 appears here again.'};
@@ -358,8 +366,14 @@ function exRemove(k){const{t,a}=exParts(k),e=exOf(k);
  exSet(k,c.slice(0,s)+c.slice(en))}
 function refreshEx(k){const el=document.querySelector('[data-exk="'+k+'"]');if(el)el.outerHTML=exBtns(k)}
 let gc01Closed=false;
-function previewHtml(k){const g=id=>((S.vals[id]||{}).va||'');const t=(k==='gc01'?[g('GC-01')]:[S.opening,isUsed(cardById('GC-04'))?g('GC-04'):'']).filter(x=>x.trim());
- return `<div class="preview" data-preview="${k}"><p class="pvhead">Student view. Scripted preview</p>${t.length?t.map(x=>`<div class="bubble"><span class="who">Chatbot:</span> <span class="btext">${esc(x)}</span></div>`).join('')+'<p class="note">This is not a working chatbot. It only shows the words you wrote.</p>':'<p class="pvempty">Write the opening above and it appears here.</p>'}</div>`}
+function previewHtml(k){const g=id=>((S.vals[id]||{}).va||'');const head='<p class="pvhead">Student view. Scripted preview</p>',note='<p class="note">This is not a working chatbot. It only shows the words you wrote.</p>';
+ if(k==='step3'){const goal=g('GC-01').trim(),op=S.opening.trim(),r4=isUsed(cardById('GC-04'))?g('GC-04').trim():'';const seen=[];const lines=[];
+  lines.push(goal?esc(goal):'<span class="pvmiss">Goal not written yet.</span>');if(goal)seen.push(goal);
+  if(op&&!seen.includes(op)){lines.push(esc(op));seen.push(op)}else if(!op)lines.push('<span class="pvmiss">Write the opening above and it appears here.</span>');
+  if(r4&&!seen.includes(r4))lines.push(esc(r4));
+  return `<div class="preview" data-preview="${k}">${head}<div class="bubble"><span class="who">Chatbot:</span> <span class="btext">${lines.join('<br>')}</span></div>${note}<p class="pvlinks"><button type="button" class="lnk" data-gocard="GC-01">Edit goal in step 1</button> <button type="button" class="lnk" data-focus="opening">Edit role and limit</button></p></div>`}
+ const t=[g('GC-01')].filter(x=>x.trim());
+ return `<div class="preview" data-preview="${k}">${head}${t.length?t.map(x=>`<div class="bubble"><span class="who">Chatbot:</span> <span class="btext">${esc(x)}</span></div>`).join('')+note:'<p class="pvempty">Write the opening above and it appears here.</p>'}</div>`}
 function refreshPreview(){document.querySelectorAll('[data-preview]').forEach(el=>{el.outerHTML=previewHtml(el.dataset.preview)})}
 let sumOpen=false;
 function sumHtml(){
@@ -372,12 +386,17 @@ function sumHtml(){
  ${item('Row and suggested teaching method',r?r.purpose+'. '+r.method+'.':'',1)}${item('Role',S.role,2)}${item('Opening sentence',S.opening.trim(),2)}
  <div class="si"><b>Cards in your design</b><ul class="slist">${cs.map(c=>{const st=statusOf(c.id);return `<li><button type="button" class="lnk" data-gocard="${c.id}">${c.id} ${esc(c.name)}</button> <span class="note">step ${c.stage}</span> <span class="badge ${st.ok?'ok':'todo'}">${esc(st.t)}</span></li>`}).join('')}</ul><span class="note">GC-02 has no box. It is applied with your row in step 2.</span></div>
  <p class="note">This summary is built from your entries in this browser. Nothing is sent anywhere.</p></div></details>`}
-function refreshSum(){const el=document.getElementById('summary');if(!el)return;el.hidden=S.step<0;el.innerHTML=S.step<0?'':sumHtml()}
+function refreshSum(){const el=document.getElementById('summary');if(!el)return;el.hidden=S.step<0;el.innerHTML=S.step<0?'':sumHtml();setSumGap()}
+function setSumGap(){const el=document.getElementById('summary');const h=el&&!el.hidden?Math.ceil(el.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--sum-gap',(h+16)+'px')}
+window.addEventListener('resize',setSumGap);
+let tabNav=false;document.addEventListener('keydown',e=>{tabNav=e.key==='Tab'},true);document.addEventListener('mousedown',()=>{tabNav=false},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(!tabNav||!t.closest||!t.closest('#main'))return;tabNav=false;requestAnimationFrame(()=>{const b=document.getElementById('summary');if(!b||b.hidden)return;const top=t.getBoundingClientRect().top,bar=b.getBoundingClientRect().bottom;if(top<bar+8)window.scrollBy(0,top-bar-16)})});
 LINKS['GC-11'].get=()=>filled('misc').map(p=>'- '+p.a+(p.b?' (counterexample: '+p.b+')':'')).join('\n');
 const linkText=id=>LINKS[id]?LINKS[id].get():'';
 const fieldsFilled=id=>{const v=S.vals[id]||{};return !!(v.va||'').trim()};const extraOnly=id=>{const v=S.vals[id]||{};return !fieldsFilled(id)&&!!((v.ex||'').trim()||(v.no||'').trim())};
 const statusOf=id=>{if(fieldsFilled(id))return{ok:1,t:'Decision filled in'};const L=LINKS[id];if(L&&L.counts!==false&&linkText(id).trim())return{ok:1,t:'Taken from step '+L.n};if(DEF[id])return{ok:1,t:'Default is used'};return{ok:0,t:extraOnly(id)?'Write your decision. You only added an example or a note.':'Write your decision'}};
 const detailsDone=id=>!!statusOf(id).ok;
+const testOk=k=>!!S.tests[k]&&!!testSource(k).text.trim();
 function done(i){return doneFields(i)&&coreDone(i)}
 // E2: a step gets its checkmark only when every core card of the step with a decision box has statusOf ok (GC-02 has no box and follows the row).
 const coreDone=i=>i>5||CARDS.filter(c=>c.core&&needsBoxes(c)&&c.stage===i+1).every(c=>statusOf(c.id).ok);
@@ -388,13 +407,13 @@ function doneFields(i){switch(i){
  case 3:return !!S.order.trim();
  case 4:return isReflective()?!!(S.r_unclear.trim()&&S.criterion.trim()&&S.r_incorrect.trim()&&S.r_action.trim()):!!(S.r_unclear.trim()&&S.r_incorrect.trim()&&S.r_correct.trim()&&S.r_misc.trim());
  case 5:return filled('bound').length>0;
- case 6:return CHECKS.every((_,k)=>SPECCK.includes(k)||S.checks[k])&&(isReflective()?TESTS_REFL:TESTS_TASK).every((_,k)=>S.tests[k]);
+ case 6:return CHECKS.every((_,k)=>SPECCK.includes(k)||S.checks[k])&&(isReflective()?TESTS_REFL:TESTS_TASK).every((_,k)=>testOk(k));
  default:return false}}
 let openHelp=new Set();
 function helpBtn(k,name){const o=openHelp.has(k);return `<button type="button" class="qbtn" id="q-${k}" data-help="${k}" aria-expanded="${o}" aria-controls="hp-${k}" aria-label="Help and example: ${esc(name)}">?</button>`}
 function helpPanel(k,inner){return inner?`<div class="fhelp" id="hp-${k}"${openHelp.has(k)?'':' hidden'}>${inner}</div>`:''}
-function ta(id,label,val,ph,rows,help,fmt,ins){const inner=[].concat(fmt||[]).map(f=>`<span class="help fmt">${f}</span>`).join('')+(help?`<span class="help">${help}</span>`:'')+exBtns('f|'+id);
- return `<div class="row"><div class="lblrow"><label for="${id}">${label}</label>${inner?helpBtn(id,label):''}</div>${ins?`<span class="help fmt">${ins}</span>`:''}${helpPanel(id,inner)}<textarea id="${id}" data-f="${id}" placeholder="${esc(ph||'')}" style="min-height:${(rows||3)*24}px">${esc(val)}</textarea></div>`}
+function ta(id,label,val,ph,rows,help,fmt,ins,after){const inner=[].concat(fmt||[]).map(f=>`<span class="help fmt">${f}</span>`).join('')+(help?`<span class="help">${help}</span>`:'')+exBtns('f|'+id);
+ return `<div class="row"><div class="lblrow"><label for="${id}">${label}</label>${inner?helpBtn(id,label):''}</div>${ins?`<span class="help fmt">${ins}</span>`:''}${helpPanel(id,inner)}<textarea id="${id}" data-f="${id}" placeholder="${esc(ph||'')}" style="min-height:${(rows||3)*24}px">${esc(val)}</textarea>${after?`<span class="help fmt after">${after}</span>`:''}</div>`}
 function pairList(k,la,lb,pa,pb){const list=S[k].length?S[k]:[{a:'',b:''}];
  return `<div class="plist" data-plist="${k}"><div class="phead"><span>${la}</span><span>${lb}</span><span></span></div>${list.map((p,i)=>`<div class="prow"><div class="pc"><span class="pl">${la}</span><textarea id="${k}-${i}-a" aria-label="${esc(la)} ${i+1}" data-pl="${k}|${i}|a" placeholder="${esc(i===0?pa:'')}">${esc(p.a)}</textarea></div><div class="pc"><span class="pl">${lb}</span><textarea id="${k}-${i}-b" aria-label="${esc(lb)} ${i+1}" data-pl="${k}|${i}|b" placeholder="${esc(i===0?pb:'')}">${esc(p.b)}</textarea></div><button type="button" class="ghost" data-prm="${k}|${i}" aria-label="Remove row ${i+1}">Remove</button></div>`).join('')}<div><button type="button" data-padd="${k}">Add a row</button></div></div>`}
 function cardHtml(c){
@@ -405,7 +424,7 @@ function cardHtml(c){
   const badges=(c.core?'<span class="badge core">Core card</span>':'')+(rec?'<span class="badge rec">Recommended for your row</span>':'')+(!fit?`<span class="badge bad">${gc10ca(c)?'Needed only with check questions':'Not relevant for your role'}</span>`:'')+status;
   const useNote=c.core?'<span class="use note">Used in every design</span>':'';const useBox=c.core?'':`<label class="use" for="use-${c.id}"><input type="checkbox" id="use-${c.id}" data-use="${c.id}" aria-label="Use this card, ${c.id} ${esc(c.name)}" ${used?'checked':''}>Use this card</label>`;
   const open=c.id==='GC-01'?!gc01Closed:S.open===c.id;
-  const dec=used&&needsBoxes(c)?`<div class="decision"><div class="row"><label for="va-${c.id}">Your decision</label><textarea id="va-${c.id}" class="${SHORT.includes(c.id)?'short':''}" data-val="${c.id}|va" placeholder="${esc(PH[c.id]||c.decide)}">${esc(v.va||'')}</textarea>${exBtns('v|'+c.id+'|va')}</div>${c.id==='GC-01'?previewHtml('gc01'):''}
+  const dec=used&&needsBoxes(c)?`<div class="decision"><div class="row"><label for="va-${c.id}">${DLABEL[c.id]||'Your decision'}</label>${DLINE[c.id]?`<span class="help fmt">${DLINE[c.id]}</span>`:''}<textarea id="va-${c.id}" class="${SHORT.includes(c.id)?'short':''}" data-val="${c.id}|va" placeholder="${esc(PH[c.id]||c.decide)}">${esc(v.va||'')}</textarea>${exBtns('v|'+c.id+'|va')}</div>${c.id==='GC-01'?previewHtml('gc01'):''}
    <details class="opt" ${(v.ex||v.no)?'open':''}><summary>Add an example from your course or a note (optional)</summary><div class="grid2">
    <div class="row"><label for="ex-${c.id}">Example in this course</label><textarea id="ex-${c.id}" data-val="${c.id}|ex" placeholder="What the chatbot says here, in your course">${esc(v.ex||'')}</textarea>${exBtns('v|'+c.id+'|ex')}</div>
    <div class="row"><label for="no-${c.id}">Course notes</label><textarea id="no-${c.id}" data-val="${c.id}|no" placeholder="Your remarks, for example why you adapted the card">${esc(v.no||'')}</textarea>${exBtns('v|'+c.id+'|no')}</div></div></details></div>`:'';
@@ -461,7 +480,7 @@ function renderInner(){
    h=`<h2>Step 5: Feedback and repair planning</h2><p class="q">What happens after a correct, incorrect, misconceived or unclear answer?</p>${stepHead(i,`<p class="hint">Write one response for each case. ${rf?'In reflective conversations the chatbot supports the student\u2019s own judgement without grading it, and an unclear input is still clarified first. Where you selected it, GC-07 asks for the reasoning.':'The order is: an unclear input is clarified first, listed misconceptions are addressed, and other incorrect answers receive a hint. Where you selected them, GC-07 asks for the reasoning and GC-13 gives feedback after the evaluation.'}</p>`)}
    ${notes.map(x=>`<p class="warn">${esc(x)}</p>`).join('')}
    ${figHtml()}
-   ${ta('r_unclear','Response to an unclear input',S.r_unclear,'',2,'Example (BPMN modelling course): Clarify first, then continue.')}
+   ${ta('r_unclear','Response to an unclear input',S.r_unclear,'',2,'Example (BPMN modelling course): Clarify first, then continue.',null,null,'This field says what the chatbot does when an answer is unclear. Card GC-12 below sets how many times it asks before it rephrases.')}
    ${rf?ta('criterion','Criterion against which students evaluate their actions (reflective tasks)',S.criterion,'',2):ta('r_misc','Response to a listed misconception',S.r_misc,'',2,'Example (BPMN modelling course): The parallel gateway receives a counterexample.')}
    ${ta('r_incorrect',rf?'Response to an unsupported judgement':'Response to another incorrect answer',S.r_incorrect,'',2,rf?'':'Example (BPMN modelling course): Other incomplete or incorrect answers receive a hint.')}
    ${rf?ta('r_action','Response to an action whose consequences the student has not evaluated',S.r_action,'',2):ta('r_correct','Response to a correct answer',S.r_correct,'',2,'Example (BPMN modelling course): Every evaluated answer is followed by feedback with the next step.')}${cardsFor(5)}
@@ -472,10 +491,10 @@ function renderInner(){
    const WHERE=['Step 1','Step 4','Steps 4 and 5','Steps 3 and 6'], GO=[[0],[3],[3,4],[2,5]];
    const linkBtns=k=>GO[k].map(n=>`<button type="button" class="lnk" data-go="${n}">${n===7?'Read the specification':'Go to step '+(n+1)}</button>`).join(' ');
    const ts=tests.map((t,k)=>({t,k,...testSource(k)}));const th=isReflective()?TESTHELP_REFL:TESTHELP_TASK;
-   h=`<h2>Step 7: Review</h2><p class="q">Is the design ready to be used?</p>${stepHead(i,`<div class="box"><b>What to do in this step</b><ol class="todo"><li>Go through the test inputs below. Each one is a situation that a student can cause. Read what your design says the chatbot does, then tick the input.</li><li>If the page shows “Nothing written yet” or you are not satisfied with the response, click the button to go back to the step, add it, and come back.</li><li>Answer the four questions of the checklist below and tick them. The last two questions of the checklist are on the page of the specification, because you can only answer them after you have read it.</li></ol></div>`)}
+   h=`<h2>Step 7: Review</h2><p class="q">Is the design ready to be used?</p>${stepHead(i,`<div class="box"><b>What to do in this step</b><ol class="todo"><li>Go through the test inputs below. Each one is a situation that a student can cause. Read what your design says the chatbot does, then tick the input. You can tick a test input only when your design has a response for it.</li><li>If the page shows “Nothing written yet” or you are not satisfied with the response, click the button to go back to the step, add it, and come back.</li><li>Answer the four questions of the checklist below and tick them. The last two questions of the checklist are on the page of the specification, because you can only answer them after you have read it.</li></ol></div>`)}
    <p class="note" id="rv-count" role="status"></p>
    <h3>Test inputs (${isReflective()?'reflective tasks':'tasks with an expected answer'})</h3>
-   <div class="checks">${ts.map(o=>`<div class="trow ${o.text.trim()?'':'gap'} ${S.tests[o.k]?'':'todo'}" data-trow="${o.k}"><label class="chk" for="ts-${o.k}"><input type="checkbox" id="ts-${o.k}" data-ts="${o.k}" ${S.tests[o.k]?'checked':''}><b>${esc(o.t)}</b></label>${th[o.k]?`<div class="tdesign note">${esc(th[o.k])}</div>`:''}${o.text.trim()?`<div class="tdesign"><span class="note">Your design says (${esc(o.where)}):</span><pre>${esc(o.text.trim())}</pre></div>`:`<div class="tdesign gapmsg">Nothing written yet. <button type="button" data-go="${o.go}">Go to step ${o.go+1}</button></div>`}</div>`).join('')}</div>
+   <div class="checks">${ts.map(o=>`<div class="trow ${o.text.trim()?'':'gap'} ${testOk(o.k)?'':'todo'}" data-trow="${o.k}"><label class="chk" for="ts-${o.k}"><input type="checkbox" id="ts-${o.k}" data-ts="${o.k}" ${testOk(o.k)?'checked':''}${o.text.trim()?'':' disabled'}><b>${esc(o.t)}</b></label>${th[o.k]?`<div class="tdesign note">${esc(th[o.k])}</div>`:''}${o.text.trim()?`<div class="tdesign"><span class="note">Your design says (${esc(o.where)}):</span><pre>${esc(o.text.trim())}</pre></div>`:`<div class="tdesign gapmsg">Nothing written yet. <button type="button" data-go="${o.go}">Go to step ${o.go+1}</button> <span class="note">Add the response in step ${o.go+1}</span></div>`}</div>`).join('')}</div>
    <h3>Review checklist</h3><div class="checks">${CHECKS.map((t,k)=>SPECCK.includes(k)?'':`<div class="trow ${S.checks[k]?'':'todo'}" data-crow="${k}"><label class="chk" for="ck-${k}"><input type="checkbox" id="ck-${k}" data-ck="${k}" ${S.checks[k]?'checked':''}>${esc(t)}</label>${CHECKHELP[k]?`<div class="tdesign note">${esc(CHECKHELP[k])}</div>`:''}${GO[k].length?`<div class="tdesign">${linkBtns(k)}</div>`:''}</div>`).join('')}</div>
    ${omitted.length?`<h3>Recommended cards you left out</h3><p class="hint">If you leave out a recommended card, note why its function is not needed or which other card covers it.</p>${omitted.map(id=>`<div class="row"><label for="om-${id}">${id} ${esc(cardById(id).name)}</label><input type="text" id="om-${id}" data-om="${id}" value="${esc(S.omit[id]||'')}">${exBtns('o|'+id)}</div>`).join('')}`:''}
    ${S.used['GC-09']?'':'<p class="hint">You do not use GC-09, so end the conversation with a short closing that refers back to the objective of GC-01.</p>'}`}
@@ -506,7 +525,7 @@ function introHtml(){
   ['Boundary definition','What does the chatbot refuse, and where does it send students?',['GC-14*']],
   ['Review','Is the design ready to be used?',['Checklist']]];
  const chip=c=>c.endsWith('*')?`<span class="tag core">${c.slice(0,-1)}</span>`:`<span class="tag">${c}</span>`;
- return `<h2>Plan one chatbot conversation for your course</h2>
+ return `<h2 class="hero">Plan one chatbot conversation for your course</h2>
  <p class="lead">Work through seven steps to create a written design that you can share, or paste as instructions into a separate chatbot tool.</p>
  <div class="tools startrow"><button type="button" class="primary" data-go="0">Start with step 1</button><button type="button" data-example="1">Try it with the example first</button></div>
  <p class="lead">This guide helps you, as a lecturer, to plan how a chatbot should talk with your students about one learning objective. You do not build the chatbot and you do not need technical knowledge. You describe what it should do, step by step. The result is a conversation design specification that you can hand to whoever sets up the chatbot.</p>
@@ -554,7 +573,7 @@ function missing(){const m=[];
  if(nc.length)m.push('Your decision for '+nc.join(', ')+' (open the card in its step)');
  const n=CHECKS.filter((_,k)=>!SPECCK.includes(k)&&!S.checks[k]).length;if(n)m.push(`Step 7: ${n} review question${n>1?'s':''} still open`);
  const n2=SPECCK.filter(k=>!S.checks[k]).length;if(n2)m.push(`Below the specification: ${n2} review question${n2>1?'s':''} still open`);
- const nt2=(isReflective()?TESTS_REFL:TESTS_TASK).filter((_,k)=>!S.tests[k]).length;if(nt2)m.push(`Step 7: ${nt2} test input${nt2>1?'s':''} not ticked yet`);
+ const nt2=(isReflective()?TESTS_REFL:TESTS_TASK).filter((_,k)=>!testOk(k)).length;if(nt2)m.push(`Step 7: ${nt2} test input${nt2>1?'s':''} not ticked yet`);
  return m}
 function missHtml(){const m=missing();return m.length?`<div class="warn"><b>Not yet filled in:</b><ul class="missing">${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<div class="box">Everything is filled in. You can copy the specification, download it as a text file, or keep your whole design with “Save to file” at the top of the page.</div>'}
 function refreshSpec(){const p=document.getElementById('spec');if(p)p.textContent=spec();const m=document.getElementById('miss');if(m)m.innerHTML=missHtml()}
@@ -578,7 +597,7 @@ function spec(){const r=row();const L=[];const add=(t,v)=>L.push(t+'\n'+(String(
  L.push(CARDS.filter(isUsed).map(c=>{const v=S.vals[c.id]||{};if(c.id==='GC-02')return c.id+' '+c.name+' (applies in every conversation)\n  Chosen at design time: '+(r?r.method:'(not filled in)')+'. The conversation uses this one main teaching method. Other methods appear only as short branches.';const lk=linkText(c.id).trim();const LK=LINKS[c.id];const va=v.va&&v.va.trim()?v.va.trim():'';const own=LK&&LK.counts!==false&&lk;
    return c.id+' '+c.name+(c.core?' (applies in every conversation)':'')+'\n  Applies when: '+c.when+'\n  What the chatbot does: '+c.does+'\n  Limits: '+c.limits+(lk?'\n  Content: see section '+LK.sec+' ('+LK.secname+') above. It is not repeated here.':'')+(v.ex&&v.ex.trim()?'\n  Example from this course: '+v.ex.trim():'')+(va?'\n  Decision of the lecturer: '+va:(own?'':(DEF[c.id]?'\n  Decision of the lecturer: none given. Default of the card: '+DEF[c.id]:'\n  Decision of the lecturer: (not filled in)')))+(v.no&&v.no.trim()?'\n  Notes: '+v.no.trim():'')}).join('\n\n')+'\n');
  const om=recommended().filter(id=>!S.used[id]);const tl=isReflective()?TESTS_REFL:TESTS_TASK;
- L.push('NOTES FOR THE LECTURER AND DEVELOPER, NOT INSTRUCTIONS TO THE CHATBOT\n\nReview checklist (step 7)\n'+CHECKS.map((q,k)=>(S.checks[k]?'[x] ':'[ ] ')+q).join('\n')+'\n\nTest inputs. Marked when the design describes a response.\n'+tl.map((q,k)=>(S.tests[k]?'[x] ':'[ ] ')+q).join('\n')+'\n');
+ L.push('NOTES FOR THE LECTURER AND DEVELOPER, NOT INSTRUCTIONS TO THE CHATBOT\n\nReview checklist (step 7)\n'+CHECKS.map((q,k)=>(S.checks[k]?'[x] ':'[ ] ')+q).join('\n')+'\n\nTest inputs. Marked when the design describes a response.\n'+tl.map((q,k)=>(testOk(k)?'[x] ':'[ ] ')+q).join('\n')+'\n');
  if(om.length)L.push('Recommended cards left out\n'+om.map(id=>'- '+id+': '+(S.omit[id]||'(reason not noted)')).join('\n')+'\n');
  return L.join('\n')}
 
@@ -625,6 +644,7 @@ document.addEventListener('click',e=>{
     const n=document.getElementById(base+(ins?'-r':'-i'))||document.getElementById(base+(ins?'-i':'-r'));if(n)n.focus({preventScroll:true});
     say(ins?'Example inserted.':'Example removed. Your own text is kept.');return}
   const hb=e.target.closest('[data-help]');if(hb){const k=hb.dataset.help,o=!openHelp.has(k);if(o)openHelp.add(k);else openHelp.delete(k);hb.setAttribute('aria-expanded',String(o));const hp=document.getElementById('hp-'+k);if(hp)hp.hidden=!o;return}
+  const fo=e.target.closest('[data-focus]');if(fo){const f=document.getElementById(fo.dataset.focus);if(f){f.focus();f.scrollIntoView({block:'nearest'})}return}
   const gc=e.target.closest('[data-gocard]');if(gc){const c=cardById(gc.dataset.gocard);sumOpen=false;if(c.id==='GC-01')gc01Closed=false;S.step=c.stage-1;S.open=c.id;save();render(true);const d=main.querySelector('details[data-card="'+c.id+'"]');if(d){d.scrollIntoView({block:'start'});d.querySelector('summary').focus({preventScroll:true})}return}
   const g=e.target.closest('[data-go]');if(g){S.step=+g.dataset.go;S.open='';save();render(true);window.scrollTo({top:0});return}
   const ex=e.target.closest('[data-example]');if(ex){document.getElementById('btn-example').click();return}
@@ -672,7 +692,7 @@ main.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.use){if(t.checked){S.used[t.dataset.use]=1}else delete S.used[t.dataset.use];S.open=t.dataset.use;save();render();return}
   if(t.dataset.ck!==undefined){S.checks[t.dataset.ck]=t.checked;save();refreshDone();refreshReview();refreshSpec();return}
   if(t.dataset.ts!==undefined){S.tests[t.dataset.ts]=t.checked;save();refreshDone();refreshReview()}});
-document.getElementById('summary').addEventListener('toggle',e=>{if(e.target.id==='sumdet')sumOpen=e.target.open},true);
+document.getElementById('summary').addEventListener('toggle',e=>{if(e.target.id==='sumdet'){sumOpen=e.target.open;setSumGap()}},true);
 main.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.card){if(d.dataset.card==='GC-01')gc01Closed=!d.open;if(d.open)S.open=d.dataset.card}},true);
 function refreshBadge(id){const s=document.querySelector('details[data-card="'+id+'"] .badge.status');if(s){const st=statusOf(id);s.className='badge status '+(st.ok?'ok':'todo');s.textContent=st.t}}
 function refreshDone(){document.querySelectorAll('#stepbar button[data-go]').forEach(b=>{const k=+b.dataset.go;if(k>=0)b.classList.toggle('done',done(k))})}
