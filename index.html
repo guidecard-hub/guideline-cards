@@ -29,6 +29,13 @@ header{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;al
 h1{font-size:22px;line-height:1.2;margin:0;font-weight:600;text-wrap:balance}
 .sub{color:var(--muted);font-size:13px;max-width:62ch;margin:4px 0 0}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
+details.drafts{position:relative}
+details.drafts>summary{cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:6px;padding:8px 14px;background:var(--surface);font-size:15px}
+details.drafts>summary::-webkit-details-marker{display:none}
+details.drafts>summary::after{content:" ▾";color:var(--muted)}
+details.drafts[open]>summary::after{content:" ▴"}
+details.drafts>.tools{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:max-content;max-width:min(92vw,520px);padding:10px;background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+@media (max-width:640px){details.drafts>.tools{right:auto;left:0}}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:7px 12px;border-radius:6px}
 button:hover{border-color:var(--accent)}
 button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:500}
@@ -101,6 +108,13 @@ button.qbtn{width:24px;height:24px;min-width:24px;padding:0;border-radius:50%;fo
 .fhelp{display:grid;gap:4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--field);margin:2px 0 6px}
 .fhelp .exbtns{margin-top:2px}
 .fhelp[hidden]{display:none}
+.preview{display:grid;gap:8px;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.preview .pvhead{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.preview .bubble{max-width:100%;padding:10px 14px;border-radius:14px 14px 14px 4px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--fg);font-size:16px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.preview .bubble .who{font-weight:600}
+.preview .pvempty{margin:0;font-size:16px;color:var(--muted)}
+.preview .note{margin:0}
+details.why{margin:6px 0 0}
 .decision textarea.short{min-height:44px}
 details.opt{margin-top:8px}
 details.opt>summary{cursor:pointer;padding:6px 0;font-size:14px;color:var(--accent);list-style:none}
@@ -197,13 +211,13 @@ details.card{scroll-margin-top:64px}
     <h1>Guideline Cards Prototype</h1>
     <p class="sub">An interactive version of the lecturer guide for designing one educational chatbot conversation.</p>
   </div>
-  <div class="tools">
+  <details class="drafts"><summary>Draft options</summary><div class="tools">
     <button id="btn-example" type="button">Load example</button>
     <button id="btn-save" type="button">Save to file</button>
     <button id="btn-load" type="button">Load from file</button>
     <input type="file" id="file-in" accept=".json,application/json" hidden>
     <button id="btn-reset" type="button">Start empty</button>
-  </div>
+  </div></details>
 </header>
 <div id="live" class="sr" role="status" aria-live="polite"></div>
 <div id="notice" class="notice" role="status" hidden></div>
@@ -343,12 +357,16 @@ function exRemove(k){const{t,a}=exParts(k),e=exOf(k);
  if(s>0&&/[\n ]/.test(c[s-1]))s--;else if(en<c.length&&/[\n ]/.test(c[en]))en++;
  exSet(k,c.slice(0,s)+c.slice(en))}
 function refreshEx(k){const el=document.querySelector('[data-exk="'+k+'"]');if(el)el.outerHTML=exBtns(k)}
+let gc01Closed=false;
+function previewHtml(k){const g=id=>((S.vals[id]||{}).va||'');const t=(k==='gc01'?[g('GC-01')]:[S.opening,isUsed(cardById('GC-04'))?g('GC-04'):'']).filter(x=>x.trim());
+ return `<div class="preview" data-preview="${k}"><p class="pvhead">Student view. Scripted preview</p>${t.length?t.map(x=>`<div class="bubble"><span class="who">Chatbot:</span> <span class="btext">${esc(x)}</span></div>`).join('')+'<p class="note">This is not a working chatbot. It only shows the words you wrote.</p>':'<p class="pvempty">Write the opening above and it appears here.</p>'}</div>`}
+function refreshPreview(){document.querySelectorAll('[data-preview]').forEach(el=>{el.outerHTML=previewHtml(el.dataset.preview)})}
 let sumOpen=false;
 function sumHtml(){
  const r=row(),g=gc01Text(),cs=CARDS.filter(c=>isUsed(c)&&needsBoxes(c)),nd=cs.filter(c=>detailsDone(c.id)).length;
  const val=t=>t?`<pre>${esc(t)}</pre>`:'<span class="note">Not written yet.</span>';
  const item=(lab,t,go)=>`<div class="si"><b>${lab}</b> <button type="button" class="lnk" data-go="${go}">Step ${go+1}</button>${val(t)}</div>`;
- return `<details id="sumdet"${sumOpen?' open':''}><summary>Your answers so far <span class="note">GC-01 ${g?'written':'not written yet'}. ${nd} of ${cs.length} cards done.</span></summary><div class="sbody">
+ return `<details id="sumdet"${sumOpen?' open':''}><summary>Your answers so far <span class="note">GC-01 ${statusOf('GC-01').ok?'written':'not written yet'}. ${nd} of ${cs.length} cards done.</span></summary><div class="sbody">
  ${item('Learning objective',S.objective.trim(),0)}${item('Intended student activity',S.activity.trim(),0)}
  <div class="si"><b>GC-01 Make the goal visible</b> <button type="button" class="lnk" data-gocard="GC-01">Open the card</button>${val(g)}</div>
  ${item('Row and suggested teaching method',r?r.purpose+'. '+r.method+'.':'',1)}${item('Role',S.role,2)}${item('Opening sentence',S.opening.trim(),2)}
@@ -357,10 +375,13 @@ function sumHtml(){
 function refreshSum(){const el=document.getElementById('summary');if(!el)return;el.hidden=S.step<0;el.innerHTML=S.step<0?'':sumHtml()}
 LINKS['GC-11'].get=()=>filled('misc').map(p=>'- '+p.a+(p.b?' (counterexample: '+p.b+')':'')).join('\n');
 const linkText=id=>LINKS[id]?LINKS[id].get():'';
-const fieldsFilled=id=>{const v=S.vals[id]||{};return !!((v.ex||'').trim()||(v.va||'').trim()||(v.no||'').trim())};
-const statusOf=id=>{if(fieldsFilled(id))return{ok:1,t:'Decision filled in'};const L=LINKS[id];if(L&&L.counts!==false&&linkText(id).trim())return{ok:1,t:'Taken from step '+L.n};if(DEF[id])return{ok:1,t:'Default is used'};return{ok:0,t:'Write your decision'}};
+const fieldsFilled=id=>{const v=S.vals[id]||{};return !!(v.va||'').trim()};const extraOnly=id=>{const v=S.vals[id]||{};return !fieldsFilled(id)&&!!((v.ex||'').trim()||(v.no||'').trim())};
+const statusOf=id=>{if(fieldsFilled(id))return{ok:1,t:'Decision filled in'};const L=LINKS[id];if(L&&L.counts!==false&&linkText(id).trim())return{ok:1,t:'Taken from step '+L.n};if(DEF[id])return{ok:1,t:'Default is used'};return{ok:0,t:extraOnly(id)?'Write your decision. You only added an example or a note.':'Write your decision'}};
 const detailsDone=id=>!!statusOf(id).ok;
-function done(i){switch(i){
+function done(i){return doneFields(i)&&coreDone(i)}
+// E2: a step gets its checkmark only when every core card of the step with a decision box has statusOf ok (GC-02 has no box and follows the row).
+const coreDone=i=>i>5||CARDS.filter(c=>c.core&&needsBoxes(c)&&c.stage===i+1).every(c=>statusOf(c.id).ok);
+function doneFields(i){switch(i){
  case 0:return !!(S.objective.trim()&&S.activity.trim());
  case 1:return S.row>=0&&(isReflective()||filled('misc').length>0);
  case 2:return !!(S.role&&S.opening.trim());
@@ -383,8 +404,13 @@ function cardHtml(c){
   const st=statusOf(c.id);const status=used&&needsBoxes(c)?`<span class="badge status ${st.ok?'ok':'todo'}">${esc(st.t)}</span>`:'';
   const badges=(c.core?'<span class="badge core">Core card</span>':'')+(rec?'<span class="badge rec">Recommended for your row</span>':'')+(!fit?`<span class="badge bad">${gc10ca(c)?'Needed only with check questions':'Not relevant for your role'}</span>`:'')+status;
   const useNote=c.core?'<span class="use note">Used in every design</span>':'';const useBox=c.core?'':`<label class="use" for="use-${c.id}"><input type="checkbox" id="use-${c.id}" data-use="${c.id}" aria-label="Use this card, ${c.id} ${esc(c.name)}" ${used?'checked':''}>Use this card</label>`;
-  const open=S.open===c.id;
+  const open=c.id==='GC-01'?!gc01Closed:S.open===c.id;
+  const dec=used&&needsBoxes(c)?`<div class="decision"><div class="row"><label for="va-${c.id}">Your decision</label><textarea id="va-${c.id}" class="${SHORT.includes(c.id)?'short':''}" data-val="${c.id}|va" placeholder="${esc(PH[c.id]||c.decide)}">${esc(v.va||'')}</textarea>${exBtns('v|'+c.id+'|va')}</div>${c.id==='GC-01'?previewHtml('gc01'):''}
+   <details class="opt" ${(v.ex||v.no)?'open':''}><summary>Add an example from your course or a note (optional)</summary><div class="grid2">
+   <div class="row"><label for="ex-${c.id}">Example in this course</label><textarea id="ex-${c.id}" data-val="${c.id}|ex" placeholder="What the chatbot says here, in your course">${esc(v.ex||'')}</textarea>${exBtns('v|'+c.id+'|ex')}</div>
+   <div class="row"><label for="no-${c.id}">Course notes</label><textarea id="no-${c.id}" data-val="${c.id}|no" placeholder="Your remarks, for example why you adapted the card">${esc(v.no||'')}</textarea>${exBtns('v|'+c.id+'|no')}</div></div></details></div>`:'';
   return `<div class="cardwrap ${c.core?'':'hasuse'}">${useBox}<details class="card ${c.core?'core':''}" data-card="${c.id}" ${open?'open':''}><summary><span class="gc">${c.id}</span><strong>${esc(c.name)}</strong>${badges}${useNote}</summary><div class="cbody">
+  ${c.id==='GC-01'?dec+`<details class="more why" data-card="WHY-GC-01"${S.open==='WHY-GC-01'?' open':''}><summary>Why this card matters</summary><div class="cbody">`:''}
   <p><b>Use it when:</b> ${esc(c.when)}</p>
   <p><b>What the chatbot does:</b> ${esc(c.does)}</p>
   ${c.ex?`<p class="ex">“${esc(c.ex)}”</p>`:''}
@@ -396,10 +422,7 @@ function cardHtml(c){
   ${c.id==='GC-05'&&!rec&&S.steps.trim()?'<p class="note">The selection matrix does not recommend this card for your row. You entered the steps of a task in step 4, so you may use it. Tick it if the conversation goes through the steps one at a time.</p>':''}
   ${used&&!needsBoxes(c)?(row()?`<div class="box"><b>Suggested teaching method:</b> ${esc(row().method)}.<br>This is a suggestion from the selection matrix of the lecturer guide, based on the row you chose above. To change it, choose another row. This also changes the roles and the recommended cards. This card has no box, because you decide by choosing the row.</div>`:'<p class="note">This card has no box. When you choose a row of the selection matrix above, the page shows the teaching method that the lecturer guide suggests for that row. You can change it by choosing another row.</p>'):''}
   ${used&&LINKS[c.id]?(()=>{const L=LINKS[c.id],t=L.get().trim();if(S.step===L.n-1)return `<p class="linked same note">This card uses your answer in this step (${L.what}). You do not need to write it again. ${L.todo||'Write in the decision box below only what is new.'}</p>`;return t?`<div class="linked"><b>Taken from step ${L.n}</b><pre>${esc(t)}</pre><button type="button" data-go="${L.n-1}">Edit in step ${L.n}</button><span class="note"> You do not need to write this again. ${L.todo||'Write in the decision box below only what is new.'}</span></div>`:`<div class="linked gap"><b>Nothing written in step ${L.n} yet.</b> <button type="button" data-go="${L.n-1}">Go to step ${L.n}</button></div>`})():''}
-  ${used&&needsBoxes(c)?`<div class="decision"><div class="row"><label for="va-${c.id}">Your decision</label><textarea id="va-${c.id}" class="${SHORT.includes(c.id)?'short':''}" data-val="${c.id}|va" placeholder="${esc(PH[c.id]||c.decide)}">${esc(v.va||'')}</textarea>${exBtns('v|'+c.id+'|va')}</div>
-   <details class="opt" ${(v.ex||v.no)?'open':''}><summary>Add an example from your course or a note (optional)</summary><div class="grid2">
-   <div class="row"><label for="ex-${c.id}">Example in this course</label><textarea id="ex-${c.id}" data-val="${c.id}|ex" placeholder="What the chatbot says here, in your course">${esc(v.ex||'')}</textarea>${exBtns('v|'+c.id+'|ex')}</div>
-   <div class="row"><label for="no-${c.id}">Course notes</label><textarea id="no-${c.id}" data-val="${c.id}|no" placeholder="Your remarks, for example why you adapted the card">${esc(v.no||'')}</textarea>${exBtns('v|'+c.id+'|no')}</div></div></details></div>`:''}
+  ${c.id==='GC-01'?'</div></details>':dec}
   </div></details></div>`}
 function cardsFor(stage){
   const cs=CARDS.filter(c=>c.stage===stage);
@@ -428,7 +451,7 @@ function renderInner(){
    ${r?'':'<p class="warn">Choose your row in step 2 first. Until then all roles are shown.</p>'}
    <div class="matrix" role="radiogroup" aria-label="Role">${roles.map((x,k)=>`<label class="mrow ${S.role===x?'sel':''}" for="role-${k}"><input type="radio" name="role" id="role-${k}" data-role="${esc(x)}" ${S.role===x?'checked':''}><span><b>${x}</b><small>${esc(ROLEDESC[x])}</small></span></label>`).join('')}</div>
    ${gc01Ref()}
-   ${ta('opening','Opening sentence with the role and its most important limit',S.opening,'',3,'Example (BPMN modelling course): I am your practice tutor. I give hints and ask questions, but I will not give you the finished solution.')}${cardsFor(3)}`}
+   ${ta('opening','Opening sentence with the role and its most important limit',S.opening,'',3,'Example (BPMN modelling course): I am your practice tutor. I give hints and ask questions, but I will not give you the finished solution.')}${previewHtml('step3')}${cardsFor(3)}`}
   if(i===3){h=`<h2>Step 4: Dialogue flow design</h2><p class="q">In which order does the conversation run?</p>${stepHead(i,`<p class="hint">Write the order from the opening to the closing. For tasks, add the steps of the task and the expected answer for each step. Then choose the cards for the flow. Cards recommended for your row are marked.</p>`)}
    ${ta('order','Order from opening to closing',S.order,'',3,'Example (BPMN modelling course): Opening, a short diagnostic question, four modelling steps and a closing.')}${ta('steps','For tasks: the steps of the task and the expected answer for each step',S.steps,'',5,'Example (BPMN modelling course): Step 1, which event starts the process? Expected answer: the start event “Order received”.',['Free text. There is no fixed format. The BPMN example writes one numbered line per step, each with the question of the step and the expected answer.','Optional: if your chatbot can use course material, you may refer to it (for example “use chapter 3 of the lecture notes”) instead of writing out every answer.'])}
    ${cardsFor(4)}`}
@@ -466,7 +489,7 @@ function renderInner(){
    <pre id="spec" tabindex="0">${esc(spec())}</pre>
    <h3>Two last questions</h3><p class="hint">Answer them after you have read the specification above.</p>
    <div class="checks">${SPECCK.map(k=>`<div class="trow ${S.checks[k]?'':'todo'}" data-crow="${k}"><label class="chk" for="ck-${k}"><input type="checkbox" id="ck-${k}" data-ck="${k}" ${S.checks[k]?'checked':''}>${esc(CHECKS[k])}</label></div>`).join('')}</div>`}
-  document.getElementById('main').innerHTML=`<section class="panel">${h}<div class="nav">${i>-1?`<button type="button" data-go="${i-1}">Previous</button>`:'<span></span>'}${i<7?`<button type="button" class="primary" data-go="${i+1}">${i===-1?'Start with step 1':i===6?'Show specification':'Next'}</button>`:''}</div></section>`;
+  document.getElementById('main').innerHTML=`<section class="panel">${h}<div class="nav">${i>-1?`<button type="button" data-go="${i-1}">Previous</button>`:'<span></span>'}${i<7?`<button type="button" class="primary" data-go="${i+1}">${i===-1?'Start with step 1':'Next: '+STEPNAMES[i+1]}</button>`:''}</div></section>`;
 }
 function figHtml(){
  return `<details class="more fig" data-card="FIG4"${S.open==='FIG4'?' open':''}><summary>Show the figure: what the chatbot does after a student answer</summary>
@@ -483,7 +506,9 @@ function introHtml(){
   ['Boundary definition','What does the chatbot refuse, and where does it send students?',['GC-14*']],
   ['Review','Is the design ready to be used?',['Checklist']]];
  const chip=c=>c.endsWith('*')?`<span class="tag core">${c.slice(0,-1)}</span>`:`<span class="tag">${c}</span>`;
- return `<h2>Design one chatbot conversation for your course</h2>
+ return `<h2>Plan one chatbot conversation for your course</h2>
+ <p class="lead">Work through seven steps to create a written design that you can share, or paste as instructions into a separate chatbot tool.</p>
+ <div class="tools startrow"><button type="button" class="primary" data-go="0">Start with step 1</button><button type="button" data-example="1">Try it with the example first</button></div>
  <p class="lead">This guide helps you, as a lecturer, to plan how a chatbot should talk with your students about one learning objective. You do not build the chatbot and you do not need technical knowledge. You describe what it should do, step by step. The result is a conversation design specification that you can hand to whoever sets up the chatbot.</p>
  <div class="box intro-cards"><h3>What a guideline card is</h3><p>A guideline card is a short card with one rule for how the chatbot should talk to students at a certain moment, for example at the opening or after an incorrect answer. Five cards are used in every design, and you choose the other cards that fit your course. You fill in each card you use with the details of your course. The cards appear step by step in this tool, and you do not need any technical knowledge.</p></div>
  <div class="three">
@@ -491,7 +516,6 @@ function introHtml(){
   <div class="fact"><b>What you do</b><p>Answer one question in each of seven steps. In every step, guideline cards (GC) tell you what to decide.</p></div>
   <div class="fact"><b>What you get</b><p>A written design for one chatbot conversation that you can copy as text: the conversation order, the cards you chose and the values for your course. It does not create or run a chatbot, and it does not depend on a particular chatbot tool.</p></div>
  </div>
- <div class="tools startrow"><button type="button" class="primary" data-go="0">Start with step 1</button><button type="button" data-example="1">Try it with the example first</button></div>
  <details class="more" data-card="STEPS"${S.open==='STEPS'?' open':''}><summary>Show the seven steps</summary>
  <h3>The seven steps</h3>
  <p class="hint">Select a step to jump to it. The cards shown for each step are the rules you will meet there.</p>
@@ -601,7 +625,7 @@ document.addEventListener('click',e=>{
     const n=document.getElementById(base+(ins?'-r':'-i'))||document.getElementById(base+(ins?'-i':'-r'));if(n)n.focus({preventScroll:true});
     say(ins?'Example inserted.':'Example removed. Your own text is kept.');return}
   const hb=e.target.closest('[data-help]');if(hb){const k=hb.dataset.help,o=!openHelp.has(k);if(o)openHelp.add(k);else openHelp.delete(k);hb.setAttribute('aria-expanded',String(o));const hp=document.getElementById('hp-'+k);if(hp)hp.hidden=!o;return}
-  const gc=e.target.closest('[data-gocard]');if(gc){const c=cardById(gc.dataset.gocard);sumOpen=false;S.step=c.stage-1;S.open=c.id;save();render(true);const d=main.querySelector('details[data-card="'+c.id+'"]');if(d){d.scrollIntoView({block:'start'});d.querySelector('summary').focus({preventScroll:true})}return}
+  const gc=e.target.closest('[data-gocard]');if(gc){const c=cardById(gc.dataset.gocard);sumOpen=false;if(c.id==='GC-01')gc01Closed=false;S.step=c.stage-1;S.open=c.id;save();render(true);const d=main.querySelector('details[data-card="'+c.id+'"]');if(d){d.scrollIntoView({block:'start'});d.querySelector('summary').focus({preventScroll:true})}return}
   const g=e.target.closest('[data-go]');if(g){S.step=+g.dataset.go;S.open='';save();render(true);window.scrollTo({top:0});return}
   const ex=e.target.closest('[data-example]');if(ex){document.getElementById('btn-example').click();return}
   const tr=e.target.closest('[data-tickrec]');if(tr){const st=+tr.dataset.tickrec;CARDS.filter(c=>c.stage===st&&!c.core&&recommended().includes(c.id)&&cardFit(c)).forEach(c=>{S.used[c.id]=1});save();render();return}
@@ -638,9 +662,9 @@ notice.addEventListener('click',e=>{if(e.target.id==='resume-ok'){hideNotice()}
 notice.addEventListener('keydown',e=>{if(e.key==='Escape'&&(notice.dataset.k==='ask'||notice.dataset.k==='load')){askFn=null;pending=null;hideNotice()}});
 window.addEventListener('storage',e=>{if(e.key===KEY){showNotice('Your entries were changed in another tab of this page. <button type="button" id="reload">Reload to see them</button> If you keep typing here, the other tab’s changes are overwritten.','warn');notice.dataset.k='tab'}});
 main.addEventListener('input',e=>{const t=e.target;
-  if(t.dataset.f){S[t.dataset.f]=t.value;save();refreshDone();refreshSum();refreshEx('f|'+t.dataset.f);return}
+  if(t.dataset.f){S[t.dataset.f]=t.value;save();refreshDone();refreshSum();refreshPreview();refreshEx('f|'+t.dataset.f);return}
   if(t.dataset.pl){const[k,i,f]=t.dataset.pl.split('|');while(S[k].length<=+i)S[k].push({a:'',b:''});S[k][+i][f]=t.value;save();refreshDone();refreshSum();refreshEx('p|'+k);return}
-  if(t.dataset.val){const[a,b]=t.dataset.val.split('|');(S.vals[a]=S.vals[a]||{})[b]=t.value;save();refreshBadge(a);refreshSum();refreshEx('v|'+a+'|'+b);return}
+  if(t.dataset.val){const[a,b]=t.dataset.val.split('|');(S.vals[a]=S.vals[a]||{})[b]=t.value;save();refreshBadge(a);refreshSum();refreshDone();refreshPreview();refreshEx('v|'+a+'|'+b);return}
   if(t.dataset.om){S.omit[t.dataset.om]=t.value;save();refreshEx('o|'+t.dataset.om)}});
 main.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.row!==undefined){S.row=+t.dataset.row;if(!row().roles.includes(S.role))S.role='';save();render();return}
@@ -649,7 +673,7 @@ main.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.ck!==undefined){S.checks[t.dataset.ck]=t.checked;save();refreshDone();refreshReview();refreshSpec();return}
   if(t.dataset.ts!==undefined){S.tests[t.dataset.ts]=t.checked;save();refreshDone();refreshReview()}});
 document.getElementById('summary').addEventListener('toggle',e=>{if(e.target.id==='sumdet')sumOpen=e.target.open},true);
-main.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.card){if(d.open)S.open=d.dataset.card}},true);
+main.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.card){if(d.dataset.card==='GC-01')gc01Closed=!d.open;if(d.open)S.open=d.dataset.card}},true);
 function refreshBadge(id){const s=document.querySelector('details[data-card="'+id+'"] .badge.status');if(s){const st=statusOf(id);s.className='badge status '+(st.ok?'ok':'todo');s.textContent=st.t}}
 function refreshDone(){document.querySelectorAll('#stepbar button[data-go]').forEach(b=>{const k=+b.dataset.go;if(k>=0)b.classList.toggle('done',done(k))})}
 render();
