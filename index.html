@@ -286,6 +286,8 @@ details.card>summary .use.note{margin-left:0}
 .flowstrip .fs-cap{font-weight:400;font-size:var(--fs-xs)}
 .flowstrip .fs-tag{justify-self:center;font-weight:500;font-size:var(--fs-xs);padding:1px var(--s2);border:1px dashed var(--accent);border-radius:999px;color:var(--muted)}
 .flowstrip .fs-name{font-weight:600}
+.fact ul{margin:0;padding-left:var(--s4);display:grid;gap:var(--s1)}
+.fact li{font-size:var(--fs-sm);color:var(--fg);text-wrap:pretty}
 .flowstrip svg{flex:0 0 auto;width:20px;height:20px;color:var(--accent)}
 @media (max-width:640px){.flowstrip{grid-template-columns:1fr}.flowstrip li{flex-direction:column;align-items:stretch}.flowstrip svg{align-self:center;transform:rotate(90deg)}}
 .excard{border:1px solid var(--line);border-left:4px solid var(--info);border-radius:var(--r2);background:var(--surface);box-shadow:var(--shadow)}
@@ -652,7 +654,7 @@ function introHtml(){
  <p class="lead">Work through seven steps to create a written design that you can share, or paste as instructions into a separate chatbot tool.</p>
  <div class="tools startrow"><button type="button" class="primary" data-go="0">Start with step 1</button><button type="button" data-example="1">Try it with the example first</button></div>
  <div class="three facts">
-  <div class="fact"><span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h11l3 3v13H5z M8 10h8 M8 14h8 M8 18h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></span><b>What you need</b><p>One learning objective from a course you teach, your course material, and the mistakes students typically make in this topic.</p></div>
+  <div class="fact"><span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h11l3 3v13H5z M8 10h8 M8 14h8 M8 18h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></span><b>Have these ready</b><ul><li>One learning objective from a course you teach, in one sentence (step 1).</li><li>The mistakes students typically make in this topic, each with a case in which the wrong belief does not hold (step 2).</li><li>If students solve a task: its steps and the expected answer for each step (step 4).</li></ul></div>
   <div class="fact"><span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="6" r="2" fill="currentColor"/><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="5" cy="18" r="2" fill="currentColor"/><path d="M10 6h10 M10 12h10 M10 18h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><b>What you do</b><p>Answer one question in each of seven steps. In every step, guideline cards (GC) tell you what to decide.</p></div>
   <div class="fact"><span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l4 4v14H6z M14 3v4h4 M9 13l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></span><b>What you get</b><p>A written design for one chatbot conversation that you can copy as text: the conversation order, the cards you chose and the values for your course. It does not create or run a chatbot, and it does not depend on a particular chatbot tool.</p></div>
  </div>
