@@ -128,7 +128,7 @@ details.more>summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--a
 pre{white-space:pre-wrap;word-break:break-word;font-family:var(--font-mono);font-size:13px;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:14px;margin:0;max-height:560px;overflow:auto}
 .missing{margin:0;padding-left:18px;font-size:14px}
 .note{font-size:12px;color:var(--muted)}
-.lead{font-size:16px;margin:0;max-width:68ch}
+.lead{font-size:16px;margin:0}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 @media (max-width:760px){.three{grid-template-columns:1fr}}
 .fact{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--field);min-width:0}
@@ -216,7 +216,7 @@ body{font-size:var(--fs-md)}
 .q{font-size:var(--fs-lg)}
 .hint,.help,.note,.mrow small,.flow .qq,.legend,.fact p,.terms dd,.ex,.warn,.box,.missing,.trow .tdesign,label,.chk,.use,details.opt>summary,#summary summary,#summary .sbody,.notice{font-size:var(--fs-sm)}
 .hint,.help,.note,.mrow small,.flow .qq,.legend,.fact p,.terms dd,.ex,.mrow.off b,.mrow.off small,button.ghost{color:var(--fg)}
-.lead,.q,p.hint,.hint>p,.help,p.note,span.note,.cbody>p,.stephead p,.intro-cards p,.fact p,.box>p,.mrow small,.flow .qq{max-width:65ch}
+.lead,.q,p.hint,.hint>p,.help,p.note,span.note,.cbody>p,.stephead p,.intro-cards p,.fact p,.box>p,.mrow small,.flow .qq{text-wrap:pretty}
 .cbody{font-size:var(--fs-md);gap:var(--s3);padding:var(--s2) var(--s4) var(--s4)}
 .box{border-radius:var(--r1);padding:var(--s3) var(--s4)}
 button{border-radius:var(--r1);transition:background-color .15s,border-color .15s,box-shadow .15s}
@@ -284,6 +284,8 @@ details.card>summary .use.note{margin-left:0}
 .flowstrip .fs-box{flex:1 1 auto;display:grid;gap:2px;min-height:64px;align-content:center;text-align:center;padding:var(--s2) var(--s3);border:2px solid var(--accent);border-radius:var(--r2);background:var(--info-soft);font-weight:600;font-size:var(--fs-sm)}
 .flowstrip .fs-ext .fs-box{border-style:dashed;background:var(--surface)}
 .flowstrip .fs-cap{font-weight:400;font-size:var(--fs-xs)}
+.flowstrip .fs-tag{justify-self:center;font-weight:500;font-size:var(--fs-xs);padding:1px var(--s2);border:1px dashed var(--accent);border-radius:999px;color:var(--muted)}
+.flowstrip .fs-name{font-weight:600}
 .flowstrip svg{flex:0 0 auto;width:20px;height:20px;color:var(--accent)}
 @media (max-width:640px){.flowstrip{grid-template-columns:1fr}.flowstrip li{flex-direction:column;align-items:stretch}.flowstrip svg{align-self:center;transform:rotate(90deg)}}
 .excard{border:1px solid var(--line);border-left:4px solid var(--info);border-radius:var(--r2);background:var(--surface);box-shadow:var(--shadow)}
@@ -654,7 +656,7 @@ function introHtml(){
   <div class="fact"><span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="6" r="2" fill="currentColor"/><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="5" cy="18" r="2" fill="currentColor"/><path d="M10 6h10 M10 12h10 M10 18h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><b>What you do</b><p>Answer one question in each of seven steps. In every step, guideline cards (GC) tell you what to decide.</p></div>
   <div class="fact"><span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l4 4v14H6z M14 3v4h4 M9 13l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></span><b>What you get</b><p>A written design for one chatbot conversation that you can copy as text: the conversation order, the cards you chose and the values for your course. It does not create or run a chatbot, and it does not depend on a particular chatbot tool.</p></div>
  </div>
- <ol class="flowstrip"><li><span class="fs-box">Your course</span><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></li><li><span class="fs-box">Seven steps in this tool</span><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></li><li><span class="fs-box">Written design</span><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></li><li class="fs-ext"><span class="fs-box">Your chatbot tool<span class="fs-cap">separate tool, not part of this page</span></span></li></ol>
+ <ol class="flowstrip"><li><span class="fs-box">Your course</span><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></li><li><span class="fs-box">Seven steps in this tool</span><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></li><li><span class="fs-box">Written design</span><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></li><li class="fs-ext"><span class="fs-box"><span class="fs-tag">Outside this page</span><span class="fs-name">Your chatbot tool</span><span class="fs-cap">You paste the written design into it</span></span></li></ol>
  ${(()=>{const c=cardById('GC-01');return `<div class="excard"><div class="exhead"><span class="gc chip">${c.id}</span><strong>${esc(c.name)}</strong><span class="badge kind core">Core</span><span class="badge pill pill-ex">Example</span></div><div class="cbody"><p><b>What the chatbot does:</b> ${esc(c.does)}</p><p class="ex">“${esc(c.ex)}”</p></div></div>`})()}
  <p class="lead">This guide helps you, as a lecturer, to plan how a chatbot should talk with your students about one learning objective. You do not build the chatbot and you do not need technical knowledge. You describe what it should do, step by step. The result is a conversation design specification that you can hand to whoever sets up the chatbot.</p>
  <div class="box intro-cards"><h3>What a guideline card is</h3><p>A guideline card is a short card with one rule for how the chatbot should talk to students at a certain moment, for example at the opening or after an incorrect answer. Five cards are used in every design, and you choose the other cards that fit your course. You fill in each card you use with the details of your course. The cards appear step by step in this tool, and you do not need any technical knowledge.</p></div>
