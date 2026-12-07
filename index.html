@@ -324,6 +324,18 @@ details.drafts>.tools{align-items:center}
 #dpanel .dplist .lnk{padding:2px 0;text-align:left;font-size:var(--fs-sm)}
 #dpanel .preview{margin:0}
 @media print{#dpanel{display:none!important}}
+/* R35 to R37: progressive disclosure */
+details.optgroup{border:1px dashed var(--ctl);border-radius:var(--r2);background:var(--bg);margin-top:var(--s3)}
+details.optgroup>summary{cursor:pointer;list-style:none;padding:var(--s3) var(--s4);min-height:48px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-weight:600}
+details.optgroup>summary::-webkit-details-marker{display:none}
+details.optgroup>summary::before{content:"\25B8";color:var(--muted)}
+details.optgroup[open]>summary::before{content:"\25BE"}
+details.optgroup>summary .gl{font-weight:400;font-size:var(--fs-sm);color:var(--muted)}
+details.optgroup>.gbody{padding:0 var(--s4) var(--s4);display:grid;gap:var(--s3)}
+.gist{flex-basis:100%;margin:0 0 0 22px;font-size:var(--fs-sm);font-weight:400;color:var(--muted)}
+.exbanner{margin:10px 0;padding:10px 12px;border:1px solid var(--accent);border-left-width:4px;border-radius:6px;background:var(--accent-soft);color:var(--fg);font-size:var(--fs-sm)}
+.exbanner button{margin-left:6px}
+.exbanner[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -346,6 +358,7 @@ details.drafts>.tools{align-items:center}
 </header>
 <div id="live" class="sr" role="status" aria-live="polite"></div>
 <div id="notice" class="notice" role="status" hidden></div>
+<div id="exbanner" class="exbanner" role="status" hidden></div>
 <nav class="steps" id="stepbar" aria-label="Steps"></nav>
 <aside id="summary" aria-label="Your answers so far" hidden></aside>
 <div class="layout"><main id="main"></main><aside id="dpanel" aria-label="Your design so far" hidden></aside></div>
@@ -542,7 +555,7 @@ function exRemove(k){const{t,a}=exParts(k),e=exOf(k);
  if(s>0&&/[\n ]/.test(c[s-1]))s--;else if(en<c.length&&/[\n ]/.test(c[en]))en++;
  exSet(k,c.slice(0,s)+c.slice(en))}
 function refreshEx(k){const el=document.querySelector('[data-exk="'+k+'"]');if(el)el.outerHTML=exBtns(k)}
-let gc01Closed=false;
+let gc01Closed=false;const coreClosed=new Set(),grpOpen=new Set();
 function previewHtml(k){const g=id=>((S.vals[id]||{}).va||'');const head='<p class="pvhead">Student view. Scripted preview</p>',note='<p class="note">This is not a working chatbot. It only shows the words you wrote.</p>';
  if(k==='step3'){const goal=g('GC-01').trim(),op=S.opening.trim(),r4=isUsed(cardById('GC-04'))?g('GC-04').trim():'';const seen=[];const lines=[];
   lines.push(goal?esc(goal):'<span class="pvmiss">Goal not written yet.</span>');if(goal)seen.push(goal);
@@ -611,30 +624,37 @@ function cardHtml(c){
   const status=used&&needsBoxes(c)?pillHtml(c.id):'';
   const badges=(c.core?'<span class="badge kind core">Core</span>':'<span class="badge kind">Optional</span>')+(rec?'<span class="badge rec">Recommended for your row</span>':'')+(!fit?`<span class="badge bad">${gc10ca(c)?'Needed only with check questions':'Not relevant for your role'}</span>`:'')+status;
   const useNote=c.core?'<span class="use note">Used in every design</span>':'';const useBox=c.core?'':`<label class="use" for="use-${c.id}"><input type="checkbox" id="use-${c.id}" data-use="${c.id}" aria-label="Use this card, ${c.id} ${esc(c.name)}" ${used?'checked':''}>Use this card</label>`;
-  const open=c.id==='GC-01'?!gc01Closed:S.open===c.id;
+  const lead=!!c.core&&used&&needsBoxes(c);const open=lead?(c.id==='GC-01'?!gc01Closed:!coreClosed.has(c.id)):S.open===c.id;
   const dec=used&&needsBoxes(c)?`<div class="decision"><div class="row"><label for="va-${c.id}">${DLABEL[c.id]||'Your decision'}</label>${DLINE[c.id]?`<span class="help fmt">${DLINE[c.id]}</span>`:''}<textarea id="va-${c.id}" class="${SHORT.includes(c.id)?'short':''}" data-val="${c.id}|va" placeholder="${esc(PH[c.id]||c.decide)}">${esc(v.va||'')}</textarea>${exBtns('v|'+c.id+'|va')}</div>${c.id==='GC-01'?previewHtml('gc01'):''}
    <details class="opt" ${(v.ex||v.no)?'open':''}><summary>Add an example from your course or a note (optional)</summary><div class="grid2">
    <div class="row"><label for="ex-${c.id}">Example in this course</label><textarea id="ex-${c.id}" data-val="${c.id}|ex" placeholder="What the chatbot says here, in your course">${esc(v.ex||'')}</textarea>${exBtns('v|'+c.id+'|ex')}</div>
    <div class="row"><label for="no-${c.id}">Course notes</label><textarea id="no-${c.id}" data-val="${c.id}|no" placeholder="Your remarks, for example why you adapted the card">${esc(v.no||'')}</textarea>${exBtns('v|'+c.id+'|no')}</div></div></details></div>`:'';
-  return `<div class="cardwrap ${c.core?'':'hasuse'}">${useBox}<details class="card ${c.core?'core':''} ${cardState(c)}" data-card="${c.id}" ${open?'open':''}><summary><span class="gc chip">${c.id}</span><strong class="ctitle">${esc(c.name)}</strong>${badges}${useNote}</summary><div class="cbody">
-  ${c.id==='GC-01'?dec+`<details class="more why" data-card="WHY-GC-01"${S.open==='WHY-GC-01'?' open':''}><summary>Why this card matters</summary><div class="cbody">`:''}
+  const coreNote=c.core&&needsBoxes(c)?`<p class="note">If this card does not fit your case, write why in the box “Course notes” of the card, under “Add an example from your course or a note (optional)”. ${LINKS[c.id]&&LINKS[c.id].counts!==false?`If you leave the decision empty, the specification uses your answer from step ${LINKS[c.id].n}. If that is empty too, the specification shows “Decision of the lecturer: (not filled in)”.`:'If you leave the decision empty, the specification shows “Decision of the lecturer: (not filled in)”.'}</p>`:'';
+  const linkBlk=used&&LINKS[c.id]?(()=>{const L=LINKS[c.id],t=L.get().trim();if(S.step===L.n-1)return `<p class="linked same note">This card uses your answer in this step (${L.what}). You do not need to write it again. ${L.todo||'Write in the decision box below only what is new.'}</p>`;return t?`<div class="linked"><b>Taken from step ${L.n}</b><pre>${esc(t)}</pre><button type="button" data-go="${L.n-1}">Edit in step ${L.n}</button><span class="note"> You do not need to write this again. ${L.todo||'Write in the decision box below only what is new.'}</span></div>`:`<div class="linked gap"><b>Nothing written in step ${L.n} yet.</b> <button type="button" data-go="${L.n-1}">Go to step ${L.n}</button></div>`})():'';
+  return `<div class="cardwrap ${c.core?'':'hasuse'}">${useBox}<details class="card ${c.core?'core':''} ${cardState(c)}" data-card="${c.id}" ${open?'open':''}><summary><span class="gc chip">${c.id}</span><strong class="ctitle">${esc(c.name)}</strong>${badges}${useNote}${c.core?'':`<span class="gist">${esc(c.does)}</span>`}</summary><div class="cbody">
+  ${lead?linkBlk+dec+coreNote+`<details class="more why" data-card="WHY-${c.id}"${S.open==='WHY-'+c.id?' open':''}><summary>Why this card matters</summary><div class="cbody">`:''}
   <p><b>Use it when:</b> ${esc(c.when)}</p>
   <p><b>What the chatbot does:</b> ${esc(c.does)}</p>
   ${c.ex?`<p class="ex">“${esc(c.ex)}”</p>`:''}
   <p><b>Limits:</b> ${esc(c.limits)}</p>
   <p><b>What you decide:</b> ${esc(c.decide)}. <span class="note">Suitable roles: ${roles}.</span></p>
-  ${c.core&&needsBoxes(c)?`<p class="note">If this card does not fit your case, write why in the box “Course notes” of the card, under “Add an example from your course or a note (optional)”. ${LINKS[c.id]&&LINKS[c.id].counts!==false?`If you leave the decision empty, the specification uses your answer from step ${LINKS[c.id].n}. If that is empty too, the specification shows “Decision of the lecturer: (not filled in)”.`:'If you leave the decision empty, the specification shows “Decision of the lecturer: (not filled in)”.'}</p>`:''}
+
   ${CARDNOTE[c.id]?`<p class="note">${esc(CARDNOTE[c.id])}</p>`:''}
   ${!fit?(gc10ca(c)?`<p class="warn">GC-10 is not listed for the role “${esc(S.role)}”. If your course assistant also asks check questions, use this card, so that incorrect answers receive a response, and note this as your decision in the course notes (guide, Section A.3). Otherwise you can skip it.</p>`:`<p class="note">This card is not relevant for the role “${esc(S.role)}”, so you can skip it. The guide keeps a card only if your role is listed for it. If you still want to use it, note why in the course notes.</p>`):''}
   ${c.id==='GC-05'&&!rec&&S.steps.trim()?'<p class="note">The selection matrix does not recommend this card for your row. You entered the steps of a task in step 4, so you may use it. Tick it if the conversation goes through the steps one at a time.</p>':''}
   ${used&&!needsBoxes(c)?(row()?`<div class="box"><b>Suggested teaching method:</b> ${esc(row().method)}.<br>This is a suggestion from the selection matrix of the lecturer guide, based on the row you chose above. To change it, choose another row. This also changes the roles and the recommended cards. This card has no box, because you decide by choosing the row.</div>`:'<p class="note">This card has no box. When you choose a row of the selection matrix above, the page shows the teaching method that the lecturer guide suggests for that row. You can change it by choosing another row.</p>'):''}
-  ${used&&LINKS[c.id]?(()=>{const L=LINKS[c.id],t=L.get().trim();if(S.step===L.n-1)return `<p class="linked same note">This card uses your answer in this step (${L.what}). You do not need to write it again. ${L.todo||'Write in the decision box below only what is new.'}</p>`;return t?`<div class="linked"><b>Taken from step ${L.n}</b><pre>${esc(t)}</pre><button type="button" data-go="${L.n-1}">Edit in step ${L.n}</button><span class="note"> You do not need to write this again. ${L.todo||'Write in the decision box below only what is new.'}</span></div>`:`<div class="linked gap"><b>Nothing written in step ${L.n} yet.</b> <button type="button" data-go="${L.n-1}">Go to step ${L.n}</button></div>`})():''}
-  ${c.id==='GC-01'?'</div></details>':dec}
+  ${lead?'':linkBlk}
+  ${lead?'</div></details>':dec}
   </div></details></div>`}
 function cardsFor(stage){
-  const cs=CARDS.filter(c=>c.stage===stage);
-  const todo=cs.filter(c=>!c.core&&recommended().includes(c.id)&&cardFit(c)&&!S.used[c.id]);
-  return `<h3>Cards for this step</h3><p class="note">The fields above and the cards below are separate answers. A card is only filled in when you have written your decision inside it.</p>${cs.some(c=>!c.core)?`<p class="hint">Tick “Use this card” for every card you keep. Open a card to read it. When a card is ticked, a box for your decision appears inside it. ${todo.length?`<button type="button" data-tickrec="${stage}">Tick the ${todo.length} recommended card${todo.length>1?'s':''} that ${todo.length>1?'are':'is'} not ticked yet</button>`:''}</p>`:`<p class="hint">Open the card to read it and to write your decision.</p>`}<div class="matrix">${cs.map(cardHtml).join('')}</div>`}
+  const cs=CARDS.filter(c=>c.stage===stage),core=cs.filter(c=>c.core),opt=cs.filter(c=>!c.core);
+  const rec=opt.filter(c=>recommended().includes(c.id)&&cardFit(c)),todo=rec.filter(c=>!S.used[c.id]);
+  const nUsed=opt.filter(c=>S.used[c.id]).length,gid='opt-'+stage;
+  const gopen=grpOpen.has(gid)||opt.some(c=>S.open===c.id||S.open==='WHY-'+c.id);
+  const coreHint=core.length?`<p class="hint">Used in every design.${core.some(needsBoxes)?' Write your decision in the box of the card.':' You decide by choosing the row above.'}</p>`:'';
+  const optSum=`Optional cards (${opt.length})<span class="gl">${rec.length?'Recommended for your row: '+rec.map(c=>c.id).join(', ')+'. ':''}${nUsed?nUsed+' in use.':'None in use yet.'}</span>`;
+  const optBody=`<p class="hint">Each optional card adds one more behaviour to the conversation. You can skip them. If you leave out a recommended card, you note why in step 7. Tick “Use this card” for each card you keep. When a card is ticked, a box for your decision appears inside it. ${todo.length?`<button type="button" data-tickrec="${stage}">Tick the ${todo.length} recommended card${todo.length>1?'s':''} that ${todo.length>1?'are':'is'} not ticked yet</button>`:''}</p><div class="matrix">${opt.map(cardHtml).join('')}</div>`;
+  return `<h3>Cards for this step</h3><p class="note">The fields above and the cards below are separate answers. A card is only filled in when you have written your decision inside it.</p>${coreHint}${core.length?`<div class="matrix">${core.map(cardHtml).join('')}</div>`:''}${opt.length?`<details class="optgroup" data-grp="${gid}"${gopen?' open':''}><summary>${optSum}</summary><div class="gbody">${optBody}</div></details>`:''}`}
 
 function renderInner(){
   renderStepbar();
@@ -813,9 +833,13 @@ function refreshReview(){const rc=document.getElementById('rv-count');
  const nt=document.querySelectorAll('[data-ts]:not(:checked)').length,nk=document.querySelectorAll('[data-ck]:not(:checked)').length;
  rc.textContent=(nt+nk)?`Still open: ${nt} test input${nt===1?'':'s'} and ${nk} checklist question${nk===1?'':'s'}.`:'All test inputs and checklist questions are ticked.'}
 function render(nav){const keep=nav?[]:[...document.querySelectorAll('details[data-card][open]')].map(d=>d.dataset.card);const a=document.activeElement;const id=a&&a.id;const ss=a&&a.selectionStart,se=a&&a.selectionEnd;
-  renderInner();refreshSum();refreshReview();keep.forEach(k=>{const d=main.querySelector('details[data-card="'+k+'"]');if(d)d.open=true});
+  renderInner();exBannerUpdate();refreshSum();refreshReview();keep.forEach(k=>{const d=main.querySelector('details[data-card="'+k+'"]');if(d)d.open=true});
   if(nav){const h=main.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
   else if(id){const n=document.getElementById(id);if(n){n.focus({preventScroll:true});try{if(ss!=null)n.setSelectionRange(ss,se)}catch(x){}}}}
+function exBannerUpdate(){const b=document.getElementById('exbanner');if(!b)return;const o=(S.objective||'').trim();const k=S.step>-1&&o?Object.keys(EXAMPLES).find(x=>EXAMPLES[x].objective===o):null;
+  if(!k){b.hidden=true;b.innerHTML='';return}
+  b.hidden=false;b.innerHTML='<b>These are example answers ('+esc(EXMETA[k].short)+').</b> They are not yours. Replace them with your own, or <button type="button" id="bn-empty">start empty</button>.'}
+document.getElementById('exbanner').addEventListener('click',e=>{if(e.target.id==='bn-empty')document.getElementById('btn-reset').click()});
 const live=document.getElementById('live'),notice=document.getElementById('notice');
 function say(t){live.textContent='';setTimeout(()=>{live.textContent=t},30)}
 function showNotice(html,kind){notice.className='notice '+(kind||'');notice.innerHTML=html;notice.hidden=false}
@@ -834,7 +858,7 @@ document.addEventListener('click',e=>{
     say(ins?'Example inserted.':'Example removed. Your own text is kept.');return}
   const hb=e.target.closest('[data-help]');if(hb){const k=hb.dataset.help,o=!openHelp.has(k);if(o)openHelp.add(k);else openHelp.delete(k);hb.setAttribute('aria-expanded',String(o));const hp=document.getElementById('hp-'+k);if(hp)hp.hidden=!o;return}
   const fo=e.target.closest('[data-focus]');if(fo){let f=document.getElementById(fo.dataset.focus);if(!f&&fo.dataset.focus==='opening'){S.step=2;S.open='';save();render(true);f=document.getElementById('opening')}if(f){f.focus();f.scrollIntoView({block:'center'})}return}
-  const gc=e.target.closest('[data-gocard]');if(gc){const c=cardById(gc.dataset.gocard);sumOpen=false;if(c.id==='GC-01')gc01Closed=false;S.step=c.stage-1;S.open=c.id;save();render(true);const d=main.querySelector('details[data-card="'+c.id+'"]');if(d){d.scrollIntoView({block:'start'});d.querySelector('summary').focus({preventScroll:true})}return}
+  const gc=e.target.closest('[data-gocard]');if(gc){const c=cardById(gc.dataset.gocard);sumOpen=false;if(c.id==='GC-01')gc01Closed=false;coreClosed.delete(c.id);S.step=c.stage-1;S.open=c.id;save();render(true);const d=main.querySelector('details[data-card="'+c.id+'"]');if(d){d.scrollIntoView({block:'start'});d.querySelector('summary').focus({preventScroll:true})}return}
   const g=e.target.closest('[data-go]');if(g){S.step=+g.dataset.go;S.open='';save();render(true);window.scrollTo({top:0});return}
   const ex=e.target.closest('[data-example]');if(ex){loadExample(ex.dataset.example);return}
   const tr=e.target.closest('[data-tickrec]');if(tr){const st=+tr.dataset.tickrec;CARDS.filter(c=>c.stage===st&&!c.core&&recommended().includes(c.id)&&cardFit(c)).forEach(c=>{S.used[c.id]=1});save();render();return}
@@ -884,7 +908,7 @@ main.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.ck!==undefined){S.checks[t.dataset.ck]=t.checked;save();refreshDone();refreshReview();refreshSpec();return}
   if(t.dataset.ts!==undefined){S.tests[t.dataset.ts]=t.checked;save();refreshDone();refreshReview()}});
 document.getElementById('summary').addEventListener('toggle',e=>{if(e.target.id==='sumdet'){sumOpen=e.target.open;setSumGap()}},true);
-main.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.card){if(d.dataset.card==='GC-01')gc01Closed=!d.open;if(d.open)S.open=d.dataset.card}},true);
+main.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset)return;if(d.dataset.grp){if(d.open)grpOpen.add(d.dataset.grp);else{grpOpen.delete(d.dataset.grp);const st=+d.dataset.grp.split('-')[1];if(CARDS.some(c=>c.stage===st&&!c.core&&(S.open===c.id||S.open==='WHY-'+c.id)))S.open=''}}if(d.dataset.card){const cc=CARDS.find(x=>x.id===d.dataset.card);if(d.dataset.card==='GC-01')gc01Closed=!d.open;else if(cc&&cc.core){if(d.open)coreClosed.delete(cc.id);else coreClosed.add(cc.id)}if(d.open)S.open=d.dataset.card}},true);
 function refreshBadge(id){const d=document.querySelector('details[data-card="'+id+'"]');const s=d&&d.querySelector('.badge.status');if(s){s.outerHTML=pillHtml(id);d.className=d.className.replace(/ ?st-[a-z]+/g,'')+' '+cardState(cardById(id))}}
 function refreshDone(){renderStepbar();renderPanel()}
 function renderStepbar(){const sb=document.getElementById('stepbar');if(!sb)return;const cur=S.step;
